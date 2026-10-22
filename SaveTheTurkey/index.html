@@ -581,7 +581,7 @@
                 <div class="tom-bars">
 
                     <!-- =====================
-                         NUTRICIÓN
+                         Impulso e Inicio
                          ===================== -->
 
                     <div class="tom-bar-item">
@@ -589,7 +589,7 @@
                         <div class="tom-bar-label">
 
                             <span id="nutritionLabel">
-                                🍗 Nutrición
+                                Impulso e Inicio
                             </span>
 
                             <span
@@ -605,7 +605,7 @@
                             class="tom-bar-description"
                             id="nutritionDescription"
                         >
-                            Agradecimiento a la empresa
+                            Agradecimiento a quien te tendió la mano en tus comienzos
                         </div>
 
                         <div class="progress-track">
@@ -622,7 +622,7 @@
 
 
                     <!-- =====================
-                         FELICIDAD
+                         Equipo Diario
                          ===================== -->
 
                     <div class="tom-bar-item">
@@ -630,7 +630,7 @@
                         <div class="tom-bar-label">
 
                             <span id="happinessLabel">
-                                ❤️ Felicidad
+                                Equipo Diario
                             </span>
 
                             <span
@@ -646,7 +646,7 @@
                             class="tom-bar-description"
                             id="happinessDescription"
                         >
-                            Agradecimiento a un compañero
+                            Agradecimiento por el apoyo y compañerismo de cada día
                         </div>
 
                         <div class="progress-track">
@@ -663,7 +663,7 @@
 
 
                     <!-- =====================
-                         ENERGÍA
+                         Logros compartidos
                          ===================== -->
 
                     <div class="tom-bar-item">
@@ -671,7 +671,7 @@
                         <div class="tom-bar-label">
 
                             <span id="energyLabel">
-                                🪶 Energía
+                                Logros compartidos
                             </span>
 
                             <span
@@ -687,7 +687,7 @@
                             class="tom-bar-description"
                             id="energyDescription"
                         >
-                            Reconocimiento por una acción positiva
+                            Agradicimiento por los logros y momentos compartidos
                         </div>
 
                         <div class="progress-track">
@@ -847,23 +847,18 @@
                 "El talento que seleccionaste recibirá una notificación con el enlace para buscar su agradecimiento en el muro interactivo."
             ],
 
-            nutrition:
-                "🍗 Nutrición",
+            nutrition: "Impulso e Inicio",
+			happiness: "Equipo Diario",
+			energy: "Logros compartidos",
 
-            happiness:
-                "❤️ Felicidad",
+			nutritionDescription:
+			"Agradecimiento a quien te tendió la mano en tus comienzos",
 
-            energy:
-                "🪶 Energía",
+			happinessDescription:
+			"Agradecimiento por el apoyo y compañerismo de cada día",
 
-            nutritionDescription:
-                "Agradecimiento a la empresa",
-
-            happinessDescription:
-                "Agradecimiento a un compañero",
-
-            energyDescription:
-                "Reconocimiento por una acción positiva",
+			energyDescription:
+			"Agradecimiento por los logros y momentos compartidos",
 
             wallTitle:
                 "💌 Muro de Gratitud",
@@ -896,13 +891,13 @@
                 "Reconocimientos:",
 
             categoryCompany:
-                "💛 Agradecimiento",
+                "💛 Impulso e Inicio",
 
             categoryCoworker:
-                "❤️ Compañero",
+                "❤️ Equipo Diario",
 
             categoryPositive:
-                "✨ Acción positiva",
+                "✨ Logros compartidos",
 
             noResults:
                 "No se encontraron reconocimientos.",
@@ -929,22 +924,22 @@
             ],
 
             nutrition:
-                "🍗 Nutrition",
+                "Momentum and Beginnings",
 
             happiness:
-                "❤️ Happiness",
+                "Everyday Teamwork",
 
             energy:
-                "🪶 Energy",
+                "Shared Achievements",
 
             nutritionDescription:
-                "Appreciation for the company",
+                "Appreciation for someone who supported you at the beginning",
 
             happinessDescription:
-                "Appreciation for a colleague",
+                "Appreciation for daily support and teamwork",
 
             energyDescription:
-                "Recognition for a positive action",
+                "Appreciation for shared achievements and moments",
 
             wallTitle:
                 "💌 Gratitude Wall",
@@ -977,13 +972,13 @@
                 "Recognitions:",
 
             categoryCompany:
-                "💛 Appreciation",
+                "💛 Momentum and Beginnings",
 
             categoryCoworker:
-                "❤️ Colleague",
+                "❤️ Everyday Teamwork",
 
             categoryPositive:
-                "✨ Positive action",
+                "✨ Shared Achievements",
 
             noResults:
                 "No recognitions found.",
@@ -1010,22 +1005,22 @@
             ],
 
             nutrition:
-                "🍗 Nutrição",
+                "Impulso e Início",
 
             happiness:
-                "❤️ Felicidade",
+                "Equipe do Dia a Dia",
 
             energy:
-                "🪶 Energia",
+                "Conquistas Compartilhadas",
 
             nutritionDescription:
-                "Agradecimento à empresa",
+                "Agradecimento a quem apoiou você no início",
 
             happinessDescription:
-                "Agradecimento a um colega",
+                "Agradecimento pelo apoio e companheirismo de todos os dias",
 
             energyDescription:
-                "Reconhecimento por uma ação positiva",
+                "Agradecimento pelas conquistas e momentos compartilhados",
 
             wallTitle:
                 "💌 Mural de Gratidão",
@@ -1058,13 +1053,13 @@
                 "Reconhecimentos:",
 
             categoryCompany:
-                "💛 Agradecimento",
+                "💛 Impulso e Início",
 
             categoryCoworker:
-                "❤️ Colega",
+                "❤️ Equipe do Dia a Dia",
 
             categoryPositive:
-                "✨ Ação positiva",
+                "✨ Conquistas Compartilhadas",
 
             noResults:
                 "Nenhum reconhecimento encontrado.",
@@ -1189,44 +1184,56 @@
        OBTENER CATEGORÍA INTERNA
        ===================================================== */
 
-    function getCategoryType(value) {
 
-        const category =
-            String(value || "").toLowerCase();
+function getCategoryType(value) {
+        const category = String(value || "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim();
 
-        if (
-            category.includes(
-                "agradecimiento a la empresa"
-            )
-        ) {
-
+        // New category options in the SharePoint choice field
+        if (category.includes("impulso e inicio")) {
             return "company";
-
         }
 
-        if (
-            category.includes(
-                "agradecimiento a un compañero"
-            )
-        ) {
-
+        if (category.includes("equipo diario")) {
             return "coworker";
-
         }
 
-        if (
-            category.includes(
-                "reconocimiento por una acción positiva"
-            )
-        ) {
-
+        if (category.includes("logros compartidos")) {
             return "positive";
-
         }
 
-        return "company";
+        // Portuguese equivalents, in case the stored choice is localized
+        if (category.includes("impulso e inicio")) {
+            return "company";
+        }
 
+        if (category.includes("equipe do dia a dia")) {
+            return "coworker";
+        }
+
+        if (category.includes("conquistas compartilhadas")) {
+            return "positive";
+        }
+
+        // Legacy category values, to avoid losing old wall cards
+        if (category.includes("empresa") || category.includes("company")) {
+            return "company";
+        }
+
+        if (category.includes("companero") || category.includes("colleague") || category.includes("colega")) {
+            return "coworker";
+        }
+
+        if (category.includes("accion positiva") || category.includes("positive action") || category.includes("acao positiva")) {
+            return "positive";
+        }
+
+        return "";
     }
+
 
 
     /* =====================================================
