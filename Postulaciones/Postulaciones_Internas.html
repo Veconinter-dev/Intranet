@@ -140,7 +140,7 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
   padding:10px 20px 14px;
   text-align:center;
 }
-.details-toggle,.retry-button{appearance:none;border:0;border-radius:6px;padding:8px 16px;min-width:125px;background:var(--brand-blue);color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.details-toggle,.retry-button{appearance:none;border:0;border-radius:6px;padding:8px 16px;min-width:125px;background:var(--brand-blue);color:#fff;font-size:12px;font-weight:700;cursor:pointer;margin-top:12px}
 .details-toggle:hover,.retry-button:hover{filter:brightness(1.12)}
 .details-toggle:focus-visible,.retry-button:focus-visible,select:focus-visible{outline:3px solid var(--brand-accent);outline-offset:2px}
 
@@ -181,11 +181,12 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
 <script>
 const API_URL = "https://default65bbe6da35e94c18993bee2c16cb7e.64.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/24/workflows/e56d136e8efb47a78f7c2bbad7fa1aee/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=7LUSzumrWw8wHZjrgT9-oNWvhKH1XmUxTcdnhLwt2Vw";
 const LANGUAGE_KEY = "vacancies-language";
+const FETCH_TIMEOUT_MS = 8000;
 
 const UI = {
-  es:{language:"Idioma",loading:"Cargando vacantes…",translating:"Traduciendo contenido…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Intenta nuevamente más tarde.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noExtra:"No hay información adicional disponible.",retry:"Reintentar"},
-  en:{language:"Language",loading:"Loading vacancies…",translating:"Translating content…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Please try again later.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noExtra:"No additional information available.",retry:"Try again"},
-  pt:{language:"Idioma",loading:"Carregando vagas…",translating:"Traduzindo conteúdo…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noExtra:"Não há informações adicionais disponíveis.",retry:"Tentar novamente"}
+  es:{language:"Idioma",loading:"Cargando vacantes…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Verifica la conexión o permisos CORS del flujo e intenta nuevamente.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noExtra:"No hay información adicional disponible.",retry:"Reintentar"},
+  en:{language:"Language",loading:"Loading vacancies…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Check the connection or flow CORS settings and try again.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noExtra:"No additional information available.",retry:"Try again"},
+  pt:{language:"Idioma",loading:"Carregando vagas…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Verifique a conexão ou as permissões CORS do fluxo e tente novamente.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noExtra:"Não há informações adicionais disponíveis.",retry:"Tentar novamente"}
 };
 
 const FIELD_ALIASES = {
@@ -242,7 +243,7 @@ function localized(record,field,translatedRecord){
   return getSourceText(record,field);
 }
 
-async function translateWithTimeout(text,targetLang,sourceLang="es",timeoutMs=3500){
+async function translateWithTimeout(text,targetLang,sourceLang="es",timeoutMs=2500){
   const clean=cleanText(text);
   if(!clean||targetLang===sourceLang)return clean;
 
@@ -287,7 +288,6 @@ async function prepareTranslations(){
     return;
   }
 
-  // Renderiza primero sin bloquear y luego actualiza si la traducción responde rápido
   renderCards();
 
   try{
@@ -310,7 +310,6 @@ async function prepareTranslations(){
     renderCards();
   }catch(_){
     if(token!==translationToken)return;
-    // Mantiene las tarjetas visibles con su texto original si el traductor falla o tarda
   }
 }
 
@@ -340,4 +339,158 @@ function showStatus(message,{error=false,retry=false}={}){
   list.replaceChildren(status);list.setAttribute("aria-busy","false");
 }
 function renderCards(){
-  const t
+  const t=UI[language];
+  document.documentElement.lang=language;
+  document.getElementById("language-label").textContent=t.language;
+  languageSelect.setAttribute("aria-label",t.language);
+  list.replaceChildren();list.setAttribute("aria-busy","false");
+  if(!Array.isArray(vacancies)||vacancies.length===0){showStatus(t.empty);return;}
+
+  vacancies.forEach((job,index)=>{
+    const tJob=translatedVacancies?translatedVacancies[index]:null;
+    const flipCard=document.createElement("div");flipCard.className="flip-card";
+    const inner=document.createElement("div");inner.className="flip-card-inner";
+
+    /* --- FRENTE --- */
+    const card=document.createElement("article");card.className="vacancy-card";
+    const content=document.createElement("div");content.className="card-content";
+
+    const titleText=localized(job,"title",tJob);
+    if(titleText){
+      const title=document.createElement("h2");title.className="card-title";title.textContent=titleText;
+      content.append(title);
+    }
+
+    const descText=localized(job,"description",tJob);
+    if(descText){
+      const description=document.createElement("p");description.className="description";description.textContent=descText;
+      content.append(description);
+    }
+
+    const metadata=document.createElement("div");metadata.className="metadata";
+    let hasMeta=false;
+    if(addMeta(metadata,t.direction,localized(job,"direction",tJob)))hasMeta=true;
+    if(addMeta(metadata,t.directReport,localized(job,"directReport",tJob)))hasMeta=true;
+    if(addMeta(metadata,t.country,localized(job,"country",tJob)))hasMeta=true;
+    if(hasMeta)content.append(metadata);
+
+    card.append(content);
+
+    const startFormatted=formatDate(getRawField(job,"startDate"));
+    const endFormatted=formatDate(getRawField(job,"endDate"));
+    if(startFormatted||endFormatted){
+      const dates=document.createElement("div");dates.className="dates";
+      if(startFormatted){
+        const start=document.createElement("span");start.textContent=`${t.start}: ${startFormatted}`;
+        dates.append(start);
+      }
+      if(endFormatted){
+        const end=document.createElement("span");end.textContent=`${t.end}: ${endFormatted}`;
+        dates.append(end);
+      }
+      card.append(dates);
+    }
+
+    const frontActions=document.createElement("div");frontActions.className="card-actions";
+    const flipToBackBtn=document.createElement("button");flipToBackBtn.className="details-toggle";flipToBackBtn.type="button";
+    flipToBackBtn.textContent=t.view;flipToBackBtn.setAttribute("aria-expanded","false");
+    frontActions.append(flipToBackBtn);
+    card.append(frontActions);
+
+    /* --- REVERSO --- */
+    const back=document.createElement("section");back.className="card-back";
+    const detailsContent=document.createElement("div");detailsContent.className="details-content";
+
+    if(titleText){
+      const backTitle=document.createElement("h2");backTitle.className="card-title";backTitle.textContent=titleText;
+      detailsContent.append(backTitle);
+    }
+
+    const reqValue=localized(job,"requirements",tJob);
+    const dutiesValue=localized(job,"responsibilities",tJob);
+    let hasBackDetails=false;
+
+    if(reqValue){
+      const reqTitle=document.createElement("h3");reqTitle.textContent=t.requirements;
+      const reqText=document.createElement("p");reqText.textContent=reqValue;
+      detailsContent.append(reqTitle,reqText);
+      hasBackDetails=true;
+    }
+
+    if(dutiesValue){
+      const dutiesTitle=document.createElement("h3");dutiesTitle.textContent=t.responsibilities;
+      const dutiesText=document.createElement("p");dutiesText.textContent=dutiesValue;
+      detailsContent.append(dutiesTitle,dutiesText);
+      hasBackDetails=true;
+    }
+
+    if(!hasBackDetails){
+      const emptyNote=document.createElement("p");emptyNote.className="empty-detail";emptyNote.textContent=t.noExtra;
+      detailsContent.append(emptyNote);
+    }
+
+    const backActions=document.createElement("div");backActions.className="card-actions";
+    const flipToFrontBtn=document.createElement("button");flipToFrontBtn.className="details-toggle";flipToFrontBtn.type="button";
+    flipToFrontBtn.textContent=t.hide;
+    backActions.append(flipToFrontBtn);
+
+    back.append(detailsContent,backActions);
+
+    flipToBackBtn.addEventListener("click",()=>{
+      flipCard.classList.add("is-flipped");
+      flipToBackBtn.setAttribute("aria-expanded","true");
+      flipToFrontBtn.focus();
+    });
+    flipToFrontBtn.addEventListener("click",()=>{
+      flipCard.classList.remove("is-flipped");
+      flipToBackBtn.setAttribute("aria-expanded","false");
+      flipToBackBtn.focus();
+    });
+
+    inner.append(card,back);
+    flipCard.append(inner);
+    list.append(flipCard);
+  });
+}
+async function loadVacancies(){
+  const t=UI[language];
+  if(!API_URL||API_URL==="PEGAR_AQUI_LA_URL_COMPLETA_DE_POWER_AUTOMATE"){
+    vacancies=[];showStatus(t.configuration,{error:true});return;
+  }
+  const loading=document.createElement("div");loading.className="status";loading.textContent=t.loading;
+  list.replaceChildren(loading);list.setAttribute("aria-busy","true");
+
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),FETCH_TIMEOUT_MS);
+
+  try{
+    const response=await fetch(API_URL,{
+      method:"POST",
+      headers:{"Accept":"application/json","Content-Type":"application/json"},
+      body:JSON.stringify({}),
+      signal:controller.signal
+    });
+    if(!response.ok)throw new Error(`HTTP ${response.status}`);
+    const data=await response.json();
+    if(Array.isArray(data))vacancies=data;
+    else if(data&&Array.isArray(data.value))vacancies=data.value;
+    else if(data&&Array.isArray(data.vacancies))vacancies=data.vacancies;
+    else throw new Error("La respuesta de la API no tiene el formato esperado.");
+    await prepareTranslations();
+  }catch(error){
+    console.error("Error al consultar la API de postulaciones:",error);
+    vacancies=[];showStatus(t.error,{error:true,retry:true});
+  }finally{
+    clearTimeout(timer);
+  }
+}
+languageSelect.value=language;
+languageSelect.addEventListener("change",event=>{
+  language=UI[event.target.value]?event.target.value:"es";
+  saveLanguage(language);
+  prepareTranslations();
+});
+loadVacancies();
+</script>
+</body>
+</html>
