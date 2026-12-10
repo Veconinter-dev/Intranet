@@ -14,6 +14,7 @@
   --border:#d9e1e8;
   --shadow:0 8px 24px rgba(15,40,65,.15);
   --danger:#9b2c2c;
+  --card-h:480px;
   /* Velo más suave para que el fondo se vea nítido y con colores vivos */
   --card-bg:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.55)),url("./FondoOLab.png");
 }
@@ -21,20 +22,20 @@
 body{margin:0;padding:24px;color:var(--text);font-family:Arial,Helvetica,sans-serif;background:#f2f5f8}
 .page{max-width:1180px;margin:0 auto}
 .toolbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:20px}
-.toolbar label{font-size:14px;font-weight:700}
-select{min-width:145px;padding:9px 32px 9px 12px;border:1px solid #b8c5d1;border-radius:6px;background:#fff;color:var(--text);font-size:14px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;align-items:start}
+.toolbar label{font-size:13px;font-weight:700}
+select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border-radius:6px;background:#fff;color:var(--text);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;align-items:stretch}
 
-/* Contenedor 3D de la tarjeta */
+/* Contenedor 3D de tamaño estándar */
 .flip-card{
   background:transparent;
   perspective:1400px;
-  min-height:380px;
+  height:var(--card-h);
 }
 .flip-card-inner{
   position:relative;
   width:100%;
-  min-height:inherit;
+  height:100%;
   transition:transform .65s cubic-bezier(.4,.2,.2,1);
   transform-style:preserve-3d;
 }
@@ -42,10 +43,13 @@ select{min-width:145px;padding:9px 32px 9px 12px;border:1px solid #b8c5d1;border
   transform:rotateY(180deg);
 }
 
-/* Caras frontal y trasera conservando el fondo */
+/* Caras frontal y trasera con el mismo tamaño y fondo */
 .vacancy-card,.card-back{
+  position:absolute;
+  top:0;
+  left:0;
   width:100%;
-  min-height:inherit;
+  height:100%;
   border-radius:12px;
   background-color:#dce5ed;
   background-image:var(--card-bg);
@@ -56,69 +60,74 @@ select{min-width:145px;padding:9px 32px 9px 12px;border:1px solid #b8c5d1;border
   border:1px solid rgba(18,59,99,.16);
   display:flex;
   flex-direction:column;
+  overflow:hidden;
   -webkit-backface-visibility:hidden;
   backface-visibility:hidden;
 }
-.vacancy-card{
-  position:relative;
-}
 .card-back{
-  position:absolute;
-  top:0;
-  left:0;
   transform:rotateY(180deg);
 }
 
-/* Cuando está volteada, el reverso pasa a flujo normal para adaptarse si tiene mucho texto */
-.flip-card.is-flipped .vacancy-card{
-  position:absolute;
-  top:0;
-  left:0;
-  pointer-events:none;
+/* Scroll interno cuando el contenido supera la altura estándar */
+.card-content,.details-content{
+  padding:20px 22px 12px;
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(18,59,99,.35) transparent;
 }
-.flip-card.is-flipped .card-back{
-  position:relative;
-  pointer-events:auto;
+.card-content::-webkit-scrollbar,.details-content::-webkit-scrollbar{
+  width:6px;
+}
+.card-content::-webkit-scrollbar-thumb,.details-content::-webkit-scrollbar-thumb{
+  background:rgba(18,59,99,.32);
+  border-radius:999px;
 }
 
-.card-content{padding:25px 25px 20px;flex:1}
-.card-title{margin:0 0 16px;color:var(--brand-blue);text-align:center;font-size:22px;line-height:1.25;overflow-wrap:anywhere}
-.description{margin:0 0 20px;font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
-.metadata{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-top:18px}
+.card-title{margin:0 0 12px;color:var(--brand-blue);text-align:center;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.description{margin:0 0 14px;font-size:12.5px;line-height:1.48;white-space:pre-line;overflow-wrap:anywhere}
+.metadata{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:10px}
 .meta-item{min-width:0}
-.meta-label{display:block;margin-bottom:4px;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.meta-value{font-size:13px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-line}
+.meta-label{display:block;margin-bottom:2px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.meta-value{font-size:12px;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line}
+
 .dates{
+  flex-shrink:0;
   display:flex;
   justify-content:center;
   flex-wrap:wrap;
-  gap:8px 18px;
-  padding:13px 20px;
+  gap:6px 14px;
+  padding:10px 16px;
   border-top:1px solid rgba(18,59,99,.15);
-  background:rgba(255,255,255,.45);
+  background:rgba(255,255,255,.55);
   color:var(--brand-blue);
-  font-size:12px;
+  font-size:11px;
   font-weight:700;
 }
-.card-actions{padding:16px 25px 22px;text-align:center;margin-top:auto}
-.details-toggle,.retry-button{appearance:none;border:0;border-radius:6px;padding:11px 22px;min-width:145px;background:var(--brand-blue);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.card-actions{
+  flex-shrink:0;
+  padding:11px 22px 16px;
+  text-align:center;
+}
+.details-toggle,.retry-button{appearance:none;border:0;border-radius:6px;padding:9px 18px;min-width:135px;background:var(--brand-blue);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer}
 .details-toggle:hover,.retry-button:hover{filter:brightness(1.12)}
 .details-toggle:focus-visible,.retry-button:focus-visible,select:focus-visible{outline:3px solid var(--brand-accent);outline-offset:2px}
 
-.details-content{padding:25px 25px 12px;flex:1}
-.details-content h3{margin:0 0 8px;color:var(--brand-blue);font-size:15px}
-.details-content p{margin:0 0 18px;font-size:13.5px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.details-content h3{margin:0 0 6px;color:var(--brand-blue);font-size:13px}
+.details-content p{margin:0 0 14px;font-size:12.5px;line-height:1.48;white-space:pre-line;overflow-wrap:anywhere}
 .details-content p:last-child{margin-bottom:0}
 
-.status{grid-column:1/-1;padding:36px 18px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--border);border-radius:10px;line-height:1.55}
+.status{grid-column:1/-1;padding:36px 18px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--border);border-radius:10px;line-height:1.55;font-size:13.5px}
 .status.error{color:var(--danger);border-color:#e7bcbc}
 
 @media(prefers-reduced-motion:reduce){
   .flip-card-inner{transition:none}
 }
 @media(max-width:520px){
+  :root{--card-h:510px}
   body{padding:14px}
-  .card-content,.details-content{padding:21px 18px 16px}
+  .card-content,.details-content{padding:18px 16px 10px}
   .metadata{grid-template-columns:1fr}
   .dates{flex-direction:column;align-items:center}
   .toolbar{justify-content:space-between}
@@ -187,7 +196,6 @@ async function translateString(text,targetLang,sourceLang="es"){
   const cacheKey=`${sourceLang}|${targetLang}|${clean}`;
   if(translationCache.has(cacheKey))return translationCache.get(cacheKey);
 
-  // MyMemory tiene límite por consulta; dividimos en trozos si el texto es largo
   const maxChunk=450;
   const chunks=[];
   for(let i=0;i<clean.length;i+=maxChunk){
@@ -219,7 +227,6 @@ async function prepareTranslations(){
     return;
   }
 
-  // Si el idioma es español, usamos directamente el texto original sin llamar a traductor
   if(language==="es"){
     translatedVacancies=null;
     renderCards();
@@ -234,7 +241,6 @@ async function prepareTranslations(){
 
   try{
     const items=await Promise.all(vacancies.map(async job=>{
-      // Si el campo ya viene como objeto con el idioma deseado, úsalo directo
       const copy={};
       for(const field of fields){
         const raw=job?job[field]:null;
