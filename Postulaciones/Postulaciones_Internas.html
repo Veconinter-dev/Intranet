@@ -15,7 +15,6 @@
   --shadow:0 8px 24px rgba(15,40,65,.15);
   --danger:#9b2c2c;
   --card-h:410px;
-  /* Velo más suave para que el fondo se vea nítido y con colores vivos */
   --card-bg:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.55)),url("./FondoOLab.png");
 }
 *{box-sizing:border-box}
@@ -189,6 +188,18 @@ const UI = {
   pt:{language:"Idioma",loading:"Carregando vagas…",translating:"Traduzindo conteúdo…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noExtra:"Não há informações adicionais disponíveis.",retry:"Tentar novamente"}
 };
 
+const FIELD_ALIASES = {
+  title:["title","Title","titulo","Titulo","puesto","Puesto"],
+  description:["description","Description","descripcion","Descripcion","summary","Summary"],
+  direction:["direction","Direction","direccion","Direccion","department","Department","area","Area"],
+  directReport:["directReport","DirectReport","reporteDirecto","ReporteDirecto","reportsTo","ReportsTo"],
+  country:["country","Country","pais","Pais"],
+  requirements:["requirements","Requirements","requisitos","Requisitos"],
+  responsibilities:["responsibilities","Responsibilities","funciones","Funciones","functions","Functions"],
+  startDate:["startDate","StartDate","fechaInicio","FechaInicio","start","Start"],
+  endDate:["endDate","EndDate","fechaFin","FechaFin","end","End"]
+};
+
 const list=document.getElementById("vacancy-list");
 const languageSelect=document.getElementById("language");
 let vacancies=[];
@@ -206,8 +217,18 @@ function cleanText(value){
   if(value===null||value===undefined||typeof value==="object")return "";
   return String(value).trim();
 }
+function getRawField(record,field){
+  if(!record||typeof record!=="object")return null;
+  const aliases=FIELD_ALIASES[field]||[field];
+  for(const key of aliases){
+    if(Object.prototype.hasOwnProperty.call(record,key)&&record[key]!==undefined&&record[key]!==null){
+      return record[key];
+    }
+  }
+  return null;
+}
 function getSourceText(record,field){
-  const value=record?record[field]:null;
+  const value=getRawField(record,field);
   if(value&&typeof value==="object"&&!Array.isArray(value)){
     return cleanText(value[language]||value.es||value.en||value.pt);
   }
@@ -215,38 +236,45 @@ function getSourceText(record,field){
 }
 function localized(record,field,translatedRecord){
   if(translatedRecord&&Object.prototype.hasOwnProperty.call(translatedRecord,field)){
-    return cleanText(translatedRecord[field]);
+    const tVal=cleanText(translatedRecord[field]);
+    if(tVal)return tVal;
   }
   return getSourceText(record,field);
 }
 
-/* Traducción automática con caché para textos no vacíos */
-async function translateString(text,targetLang,sourceLang="es"){
+async function translateWithTimeout(text,targetLang,sourceLang="es",timeoutMs=3500){
   const clean=cleanText(text);
   if(!clean||targetLang===sourceLang)return clean;
 
   const cacheKey=`${sourceLang}|${targetLang}|${clean}`;
   if(translationCache.has(cacheKey))return translationCache.get(cacheKey);
 
-  const maxChunk=450;
-  const chunks=[];
-  for(let i=0;i<clean.length;i+=maxChunk){
-    chunks.push(clean.slice(i,i+maxChunk));
-  }
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
 
-  const translatedChunks=[];
-  for(const chunk of chunks){
-    const url=`https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
-    const res=await fetch(url);
-    if(!res.ok)throw new Error(`HTTP ${res.status}`);
-    const data=await res.json();
-    const out=data?.responseData?.translatedText;
-    translatedChunks.push(cleanText(out)||chunk);
-  }
+  try{
+    const maxChunk=450;
+    const chunks=[];
+    for(let i=0;i<clean.length;i+=maxChunk){
+      chunks.push(clean.slice(i,i+maxChunk));
+    }
 
-  const result=translatedChunks.join("");
-  translationCache.set(cacheKey,result);
-  return result;
+    const translatedChunks=[];
+    for(const chunk of chunks){
+      const url=`https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
+      const res=await fetch(url,{signal:controller.signal});
+      if(!res.ok)throw new Error(`HTTP ${res.status}`);
+      const data=await res.json();
+      const out=cleanText(data?.responseData?.translatedText);
+      translatedChunks.push(out||chunk);
+    }
+
+    const result=translatedChunks.join("");
+    translationCache.set(cacheKey,result);
+    return result;
+  }finally{
+    clearTimeout(timer);
+  }
 }
 
 async function prepareTranslations(){
@@ -259,22 +287,19 @@ async function prepareTranslations(){
     return;
   }
 
-  const loading=document.createElement("div");
-  loading.className="status";
-  loading.textContent=UI[language].translating;
-  list.replaceChildren(loading);
-  list.setAttribute("aria-busy","true");
+  // Renderiza primero sin bloquear y luego actualiza si la traducción responde rápido
+  renderCards();
 
   try{
     const items=await Promise.all(vacancies.map(async job=>{
       const copy={};
       for(const field of fields){
-        const raw=job?job[field]:null;
+        const raw=getRawField(job,field);
         if(raw&&typeof raw==="object"&&!Array.isArray(raw)&&raw[language]){
           copy[field]=cleanText(raw[language]);
         }else{
           const baseText=getSourceText(job,field);
-          copy[field]=baseText?await translateString(baseText,language,"es"):"";
+          copy[field]=baseText?await translateWithTimeout(baseText,language,"es"):"";
         }
       }
       return copy;
@@ -282,12 +307,11 @@ async function prepareTranslations(){
 
     if(token!==translationToken)return;
     translatedVacancies=items;
-  }catch(err){
-    console.warn("No se pudo traducir todo el contenido, mostrando texto original:",err);
+    renderCards();
+  }catch(_){
     if(token!==translationToken)return;
-    translatedVacancies=null;
+    // Mantiene las tarjetas visibles con su texto original si el traductor falla o tarda
   }
-  renderCards();
 }
 
 function formatDate(value){
@@ -316,130 +340,4 @@ function showStatus(message,{error=false,retry=false}={}){
   list.replaceChildren(status);list.setAttribute("aria-busy","false");
 }
 function renderCards(){
-  const t=UI[language];
-  document.documentElement.lang=language;
-  document.getElementById("language-label").textContent=t.language;
-  languageSelect.setAttribute("aria-label",t.language);
-  list.replaceChildren();list.setAttribute("aria-busy","false");
-  if(!Array.isArray(vacancies)||vacancies.length===0){showStatus(t.empty);return;}
-
-  vacancies.forEach((job,index)=>{
-    const tJob=translatedVacancies?translatedVacancies[index]:null;
-    const flipCard=document.createElement("div");flipCard.className="flip-card";
-    const inner=document.createElement("div");inner.className="flip-card-inner";
-
-    /* --- FRENTE --- */
-    const card=document.createElement("article");card.className="vacancy-card";
-    const content=document.createElement("div");content.className="card-content";
-
-    const titleText=localized(job,"title",tJob);
-    if(titleText){
-      const title=document.createElement("h2");title.className="card-title";title.textContent=titleText;
-      content.append(title);
-    }
-
-    const descText=localized(job,"description",tJob);
-    if(descText){
-      const description=document.createElement("p");description.className="description";description.textContent=descText;
-      content.append(description);
-    }
-
-    const metadata=document.createElement("div");metadata.className="metadata";
-    let hasMeta=false;
-    if(addMeta(metadata,t.direction,localized(job,"direction",tJob)))hasMeta=true;
-    if(addMeta(metadata,t.directReport,localized(job,"directReport",tJob)))hasMeta=true;
-    if(addMeta(metadata,t.country,localized(job,"country",tJob)))hasMeta=true;
-    if(hasMeta)content.append(metadata);
-
-    card.append(content);
-
-    const startFormatted=formatDate(job.startDate);
-    const endFormatted=formatDate(job.endDate);
-    if(startFormatted||endFormatted){
-      const dates=document.createElement("div");dates.className="dates";
-      if(startFormatted){
-        const start=document.createElement("span");start.textContent=`${t.start}: ${startFormatted}`;
-        dates.append(start);
-      }
-      if(endFormatted){
-        const end=document.createElement("span");end.textContent=`${t.end}: ${endFormatted}`;
-        dates.append(end);
-      }
-      card.append(dates);
-    }
-
-    const frontActions=document.createElement("div");frontActions.className="card-actions";
-    const flipToBackBtn=document.createElement("button");flipToBackBtn.className="details-toggle";flipToBackBtn.type="button";
-    flipToBackBtn.textContent=t.view;flipToBackBtn.setAttribute("aria-expanded","false");
-    frontActions.append(flipToBackBtn);
-    card.append(frontActions);
-
-    /* --- REVERSO --- */
-    const back=document.createElement("section");back.className="card-back";
-    const detailsContent=document.createElement("div");detailsContent.className="details-content";
-
-    if(titleText){
-      const backTitle=document.createElement("h2");backTitle.className="card-title";backTitle.textContent=titleText;
-      detailsContent.append(backTitle);
-    }
-
-    const reqValue=localized(job,"requirements",tJob);
-    const dutiesValue=localized(job,"responsibilities",tJob);
-    let hasBackDetails=false;
-
-    if(reqValue){
-      const reqTitle=document.createElement("h3");reqTitle.textContent=t.requirements;
-      const reqText=document.createElement("p");reqText.textContent=reqValue;
-      detailsContent.append(reqTitle,reqText);
-      hasBackDetails=true;
-    }
-
-    if(dutiesValue){
-      const dutiesTitle=document.createElement("h3");dutiesTitle.textContent=t.responsibilities;
-      const dutiesText=document.createElement("p");dutiesText.textContent=dutiesValue;
-      detailsContent.append(dutiesTitle,dutiesText);
-      hasBackDetails=true;
-    }
-
-    if(!hasBackDetails){
-      const emptyNote=document.createElement("p");emptyNote.className="empty-detail";emptyNote.textContent=t.noExtra;
-      detailsContent.append(emptyNote);
-    }
-
-    const backActions=document.createElement("div");backActions.className="card-actions";
-    const flipToFrontBtn=document.createElement("button");flipToFrontBtn.className="details-toggle";flipToFrontBtn.type="button";
-    flipToFrontBtn.textContent=t.hide;
-    backActions.append(flipToFrontBtn);
-
-    back.append(detailsContent,backActions);
-
-    /* Eventos de giro */
-    flipToBackBtn.addEventListener("click",()=>{
-      flipCard.classList.add("is-flipped");
-      flipToBackBtn.setAttribute("aria-expanded","true");
-      flipToFrontBtn.focus();
-    });
-    flipToFrontBtn.addEventListener("click",()=>{
-      flipCard.classList.remove("is-flipped");
-      flipToBackBtn.setAttribute("aria-expanded","false");
-      flipToBackBtn.focus();
-    });
-
-    inner.append(card,back);
-    flipCard.append(inner);
-    list.append(flipCard);
-  });
-}
-async function loadVacancies(){
-  const t=UI[language];
-  if(!API_URL||API_URL==="PEGAR_AQUI_LA_URL_COMPLETA_DE_POWER_AUTOMATE"){
-    vacancies=[];showStatus(t.configuration,{error:true});return;
-  }
-  const loading=document.createElement("div");loading.className="status";loading.textContent=t.loading;
-  list.replaceChildren(loading);list.setAttribute("aria-busy","true");
-  try{
-    const response=await fetch(API_URL,{
-      method:"POST",
-      headers:{"Accept":"application/json","Content-Type":"application/json"},
-      body:JSON.stringify({})
-    });
+  const t
