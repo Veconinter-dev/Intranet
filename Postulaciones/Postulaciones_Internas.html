@@ -14,17 +14,19 @@
   --border:#d9e1e8;
   --shadow:0 8px 24px rgba(15,40,65,.15);
   --danger:#9b2c2c;
-  --card-h:410px;
+  --card-h:480px;
+  /* Velo más suave para que el fondo se vea nítido y con colores vivos */
   --card-bg:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.55)),url("./FondoOLab.png");
 }
 *{box-sizing:border-box}
 body{margin:0;padding:24px;color:var(--text);font-family:Arial,Helvetica,sans-serif;background:#f2f5f8}
-.page{max-width:1040px;margin:0 auto}
+.page{max-width:1180px;margin:0 auto}
 .toolbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:20px}
 .toolbar label{font-size:13px;font-weight:700}
 select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border-radius:6px;background:#fff;color:var(--text);font-size:13px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;align-items:stretch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;align-items:stretch}
 
+/* Contenedor 3D de tamaño estándar */
 .flip-card{
   background:transparent;
   perspective:1400px;
@@ -41,6 +43,7 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
   transform:rotateY(180deg);
 }
 
+/* Caras frontal y trasera con el mismo tamaño y fondo */
 .vacancy-card,.card-back{
   position:absolute;
   top:0;
@@ -65,8 +68,9 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
   transform:rotateY(180deg);
 }
 
+/* Scroll interno cuando el contenido supera la altura estándar */
 .card-content,.details-content{
-  padding:18px 20px 10px;
+  padding:20px 22px 12px;
   flex:1 1 auto;
   min-height:0;
   overflow-y:auto;
@@ -81,42 +85,12 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
   border-radius:999px;
 }
 
-.card-title{margin:0 0 10px;color:var(--brand-blue);text-align:center;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
-.description{margin:0 0 12px;font-size:12px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
-
-.metadata{
-  display:flex;
-  flex-wrap:nowrap;
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:8px;
-  margin-top:10px;
-  padding-top:8px;
-  border-top:1px solid rgba(18,59,99,.12);
-}
-.meta-item{
-  flex:1 1 0;
-  min-width:0;
-}
-.meta-label{
-  display:block;
-  margin-bottom:2px;
-  color:var(--muted);
-  font-size:9px;
-  font-weight:700;
-  text-transform:uppercase;
-  letter-spacing:.03em;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-.meta-value{
-  display:block;
-  font-size:11px;
-  line-height:1.3;
-  overflow-wrap:anywhere;
-  white-space:pre-line;
-}
+.card-title{margin:0 0 12px;color:var(--brand-blue);text-align:center;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.description{margin:0 0 14px;font-size:12.5px;line-height:1.48;white-space:pre-line;overflow-wrap:anywhere}
+.metadata{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:10px}
+.meta-item{min-width:0}
+.meta-label{display:block;margin-bottom:2px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.meta-value{font-size:12px;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line}
 
 .dates{
   flex-shrink:0;
@@ -124,26 +98,25 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
   justify-content:center;
   flex-wrap:wrap;
   gap:6px 14px;
-  padding:9px 14px;
+  padding:10px 16px;
   border-top:1px solid rgba(18,59,99,.15);
   background:rgba(255,255,255,.55);
   color:var(--brand-blue);
-  font-size:10.5px;
+  font-size:11px;
   font-weight:700;
 }
 .card-actions{
   flex-shrink:0;
-  padding:10px 20px 14px;
+  padding:11px 22px 16px;
   text-align:center;
 }
-.details-toggle,.retry-button{appearance:none;border:0;border-radius:6px;padding:8px 16px;min-width:125px;background:var(--brand-blue);color:#fff;font-size:12px;font-weight:700;cursor:pointer;margin-top:12px}
+.details-toggle,.retry-button{appearance:none;border:0;border-radius:6px;padding:9px 18px;min-width:135px;background:var(--brand-blue);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer}
 .details-toggle:hover,.retry-button:hover{filter:brightness(1.12)}
 .details-toggle:focus-visible,.retry-button:focus-visible,select:focus-visible{outline:3px solid var(--brand-accent);outline-offset:2px}
 
-.details-content h3{margin:0 0 5px;color:var(--brand-blue);font-size:12.5px}
-.details-content p{margin:0 0 12px;font-size:12px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+.details-content h3{margin:0 0 6px;color:var(--brand-blue);font-size:13px}
+.details-content p{margin:0 0 14px;font-size:12.5px;line-height:1.48;white-space:pre-line;overflow-wrap:anywhere}
 .details-content p:last-child{margin-bottom:0}
-.empty-detail{color:var(--muted);font-style:italic}
 
 .status{grid-column:1/-1;padding:36px 18px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--border);border-radius:10px;line-height:1.55;font-size:13.5px}
 .status.error{color:var(--danger);border-color:#e7bcbc}
@@ -152,11 +125,10 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
   .flip-card-inner{transition:none}
 }
 @media(max-width:520px){
-  :root{--card-h:450px}
+  :root{--card-h:510px}
   body{padding:14px}
-  .card-content,.details-content{padding:16px 14px 10px}
-  .metadata{flex-direction:column;gap:8px}
-  .meta-label{white-space:normal}
+  .card-content,.details-content{padding:18px 16px 10px}
+  .metadata{grid-template-columns:1fr}
   .dates{flex-direction:column;align-items:center}
   .toolbar{justify-content:space-between}
 }
@@ -177,82 +149,133 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
 <script>
 const API_URL = "https://default65bbe6da35e94c18993bee2c16cb7e.64.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/24/workflows/e56d136e8efb47a78f7c2bbad7fa1aee/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=7LUSzumrWw8wHZjrgT9-oNWvhKH1XmUxTcdnhLwt2Vw";
 const LANGUAGE_KEY = "vacancies-language";
-const FETCH_TIMEOUT_MS = 10000;
 
 const UI = {
-  es:{language:"Idioma",loading:"Cargando vacantes…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Intenta nuevamente más tarde.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noExtra:"No hay información adicional disponible.",retry:"Reintentar"},
-  en:{language:"Language",loading:"Loading vacancies…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Please try again later.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noExtra:"No additional information available.",retry:"Try again"},
-  pt:{language:"Idioma",loading:"Carregando vagas…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noExtra:"Não há informações adicionais disponíveis.",retry:"Tentar novamente"}
-};
-
-const FIELD_ALIASES = {
-  title:["title","Title","titulo","Titulo","puesto","Puesto"],
-  description:["description","Description","descripcion","Descripcion","summary","Summary"],
-  direction:["direction","Direction","direccion","Direccion","department","Department","area","Area"],
-  directReport:["directReport","DirectReport","reporteDirecto","ReporteDirecto","reportsTo","ReportsTo"],
-  country:["country","Country","pais","Pais"],
-  requirements:["requirements","Requirements","requisitos","Requisitos"],
-  responsibilities:["responsibilities","Responsibilities","funciones","Funciones","functions","Functions"],
-  startDate:["startDate","StartDate","fechaInicio","FechaInicio","start","Start"],
-  endDate:["endDate","EndDate","fechaFin","FechaFin","end","End"]
+  es:{language:"Idioma",loading:"Cargando vacantes…",translating:"Traduciendo contenido…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Intenta nuevamente más tarde.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noInfo:"No informado",retry:"Reintentar"},
+  en:{language:"Language",loading:"Loading vacancies…",translating:"Translating content…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Please try again later.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noInfo:"Not provided",retry:"Try again"},
+  pt:{language:"Idioma",loading:"Carregando vagas…",translating:"Traduzindo conteúdo…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noInfo:"Não informado",retry:"Tentar novamente"}
 };
 
 const list=document.getElementById("vacancy-list");
 const languageSelect=document.getElementById("language");
 let vacancies=[];
 let language=readSavedLanguage();
+let translatedVacancies=null;
+let translationToken=0;
+const translationCache=new Map();
 
 function readSavedLanguage(){
   try{const saved=localStorage.getItem(LANGUAGE_KEY);return saved&&UI[saved]?saved:"es";}
   catch(_){return "es";}
 }
 function saveLanguage(value){try{localStorage.setItem(LANGUAGE_KEY,value);}catch(_){}}
-function cleanText(value){
-  if(value===null||value===undefined||typeof value==="object")return "";
-  return String(value).replace(/\r\n/g,"\n").trim();
+function safeText(value,fallback){
+  if(value===null||value===undefined||value==="")return fallback;
+  if(typeof value==="object")return fallback;
+  return String(value);
 }
-function getRawField(record,field){
-  if(!record||typeof record!=="object")return null;
-  const aliases=FIELD_ALIASES[field]||[field];
-  for(const key of aliases){
-    if(Object.prototype.hasOwnProperty.call(record,key)&&record[key]!==undefined&&record[key]!==null){
-      return record[key];
-    }
+function getSourceText(record,field){
+  const value=record?record[field]:null;
+  if(value&&typeof value==="object"&&!Array.isArray(value))
+    return safeText(value[language]||value.es||value.en||value.pt,UI[language].noInfo);
+  return safeText(value,UI[language].noInfo);
+}
+function localized(record,field,translatedRecord){
+  if(translatedRecord&&translatedRecord[field]){
+    return safeText(translatedRecord[field],UI[language].noInfo);
   }
-  return null;
+  return getSourceText(record,field);
 }
-function localized(record,field){
-  const aliases=FIELD_ALIASES[field]||[field];
-  for(const key of aliases){
-    const val=record?record[key]:null;
-    if(val&&typeof val==="object"&&!Array.isArray(val)){
-      const picked=cleanText(val[language]||val.es||val.en||val.pt);
-      if(picked)return picked;
-    }
-    const langSuffixes=[`${key}_${language}`,`${key}${language.toUpperCase()}`,`${key}${language[0].toUpperCase()}${language.slice(1)}`];
-    for(const suffixKey of langSuffixes){
-      if(record&&Object.prototype.hasOwnProperty.call(record,suffixKey)&&cleanText(record[suffixKey])){
-        return cleanText(record[suffixKey]);
+
+/* Traducción automática con caché para textos dinámicos */
+async function translateString(text,targetLang,sourceLang="es"){
+  const clean=String(text||"").trim();
+  if(!clean||clean===UI.es.noInfo||clean===UI.en.noInfo||clean===UI.pt.noInfo||targetLang===sourceLang){
+    return text;
+  }
+  const cacheKey=`${sourceLang}|${targetLang}|${clean}`;
+  if(translationCache.has(cacheKey))return translationCache.get(cacheKey);
+
+  const maxChunk=450;
+  const chunks=[];
+  for(let i=0;i<clean.length;i+=maxChunk){
+    chunks.push(clean.slice(i,i+maxChunk));
+  }
+
+  const translatedChunks=[];
+  for(const chunk of chunks){
+    const url=`https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
+    const res=await fetch(url);
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    const out=data?.responseData?.translatedText;
+    translatedChunks.push(out||chunk);
+  }
+
+  const result=translatedChunks.join("");
+  translationCache.set(cacheKey,result);
+  return result;
+}
+
+async function prepareTranslations(){
+  const token=++translationToken;
+  const fields=["title","description","direction","directReport","country","requirements","responsibilities"];
+
+  if(!Array.isArray(vacancies)||vacancies.length===0){
+    translatedVacancies=null;
+    renderCards();
+    return;
+  }
+
+  if(language==="es"){
+    translatedVacancies=null;
+    renderCards();
+    return;
+  }
+
+  const loading=document.createElement("div");
+  loading.className="status";
+  loading.textContent=UI[language].translating;
+  list.replaceChildren(loading);
+  list.setAttribute("aria-busy","true");
+
+  try{
+    const items=await Promise.all(vacancies.map(async job=>{
+      const copy={};
+      for(const field of fields){
+        const raw=job?job[field]:null;
+        if(raw&&typeof raw==="object"&&!Array.isArray(raw)&&raw[language]){
+          copy[field]=String(raw[language]);
+        }else{
+          const baseText=getSourceText(job,field);
+          copy[field]=await translateString(baseText,language,"es");
+        }
       }
-    }
+      return copy;
+    }));
+
+    if(token!==translationToken)return;
+    translatedVacancies=items;
+  }catch(err){
+    console.warn("No se pudo traducir todo el contenido, mostrando texto original:",err);
+    if(token!==translationToken)return;
+    translatedVacancies=null;
   }
-  return cleanText(getRawField(record,field));
+  renderCards();
 }
+
 function formatDate(value){
-  const clean=cleanText(value);
-  if(!clean)return "";
-  const date=new Date(clean);
-  if(Number.isNaN(date.getTime()))return clean;
+  if(!value)return UI[language].noInfo;
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return String(value);
   const locale=language==="pt"?"pt-BR":language==="en"?"en-US":"es-ES";
   return new Intl.DateTimeFormat(locale,{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"}).format(date);
 }
 function addMeta(container,label,value){
-  if(!value)return false;
   const item=document.createElement("div");item.className="meta-item";
   const heading=document.createElement("span");heading.className="meta-label";heading.textContent=label;
   const content=document.createElement("span");content.className="meta-value";content.textContent=value;
   item.append(heading,content);container.append(item);
-  return true;
 }
 function showStatus(message,{error=false,retry=false}={}){
   const status=document.createElement("div");status.className=error?"status error":"status";
@@ -271,85 +294,43 @@ function renderCards(){
   list.replaceChildren();list.setAttribute("aria-busy","false");
   if(!Array.isArray(vacancies)||vacancies.length===0){showStatus(t.empty);return;}
 
-  vacancies.forEach(job=>{
+  vacancies.forEach((job,index)=>{
+    const tJob=translatedVacancies?translatedVacancies[index]:null;
     const flipCard=document.createElement("div");flipCard.className="flip-card";
     const inner=document.createElement("div");inner.className="flip-card-inner";
 
+    /* --- FRENTE --- */
     const card=document.createElement("article");card.className="vacancy-card";
     const content=document.createElement("div");content.className="card-content";
-
-    const titleText=localized(job,"title");
-    if(titleText){
-      const title=document.createElement("h2");title.className="card-title";title.textContent=titleText;
-      content.append(title);
-    }
-
-    const descText=localized(job,"description");
-    if(descText){
-      const description=document.createElement("p");description.className="description";description.textContent=descText;
-      content.append(description);
-    }
-
+    const title=document.createElement("h2");title.className="card-title";title.textContent=localized(job,"title",tJob);
+    const description=document.createElement("p");description.className="description";description.textContent=localized(job,"description",tJob);
     const metadata=document.createElement("div");metadata.className="metadata";
-    let hasMeta=false;
-    if(addMeta(metadata,t.direction,localized(job,"direction")))hasMeta=true;
-    if(addMeta(metadata,t.directReport,localized(job,"directReport")))hasMeta=true;
-    if(addMeta(metadata,t.country,localized(job,"country")))hasMeta=true;
-    if(hasMeta)content.append(metadata);
+    addMeta(metadata,t.direction,localized(job,"direction",tJob));
+    addMeta(metadata,t.directReport,localized(job,"directReport",tJob));
+    addMeta(metadata,t.country,localized(job,"country",tJob));
+    content.append(title,description,metadata);
 
-    card.append(content);
-
-    const startFormatted=formatDate(getRawField(job,"startDate"));
-    const endFormatted=formatDate(getRawField(job,"endDate"));
-    if(startFormatted||endFormatted){
-      const dates=document.createElement("div");dates.className="dates";
-      if(startFormatted){
-        const start=document.createElement("span");start.textContent=`${t.start}: ${startFormatted}`;
-        dates.append(start);
-      }
-      if(endFormatted){
-        const end=document.createElement("span");end.textContent=`${t.end}: ${endFormatted}`;
-        dates.append(end);
-      }
-      card.append(dates);
-    }
+    const dates=document.createElement("div");dates.className="dates";
+    const start=document.createElement("span");start.textContent=`${t.start}: ${formatDate(job.startDate)}`;
+    const end=document.createElement("span");end.textContent=`${t.end}: ${formatDate(job.endDate)}`;
+    dates.append(start,end);
 
     const frontActions=document.createElement("div");frontActions.className="card-actions";
     const flipToBackBtn=document.createElement("button");flipToBackBtn.className="details-toggle";flipToBackBtn.type="button";
     flipToBackBtn.textContent=t.view;flipToBackBtn.setAttribute("aria-expanded","false");
     frontActions.append(flipToBackBtn);
-    card.append(frontActions);
 
+    card.append(content,dates,frontActions);
+
+    /* --- REVERSO --- */
     const back=document.createElement("section");back.className="card-back";
     const detailsContent=document.createElement("div");detailsContent.className="details-content";
-
-    if(titleText){
-      const backTitle=document.createElement("h2");backTitle.className="card-title";backTitle.textContent=titleText;
-      detailsContent.append(backTitle);
-    }
-
-    const reqValue=localized(job,"requirements");
-    const dutiesValue=localized(job,"responsibilities");
-    let hasBackDetails=false;
-
-    if(reqValue){
-      const reqTitle=document.createElement("h3");reqTitle.textContent=t.requirements;
-      const reqText=document.createElement("p");reqText.textContent=reqValue;
-      detailsContent.append(reqTitle,reqText);
-      hasBackDetails=true;
-    }
-
-    if(dutiesValue){
-      const dutiesTitle=document.createElement("h3");dutiesTitle.textContent=t.responsibilities;
-      const dutiesText=document.createElement("p");dutiesText.textContent=dutiesValue;
-      detailsContent.append(dutiesTitle,dutiesText);
-      hasBackDetails=true;
-    }
-
-    if(!hasBackDetails){
-      const emptyNote=document.createElement("p");emptyNote.className="empty-detail";emptyNote.textContent=t.noExtra;
-      detailsContent.append(emptyNote);
-    }
+    const backTitle=document.createElement("h2");backTitle.className="card-title";backTitle.textContent=localized(job,"title",tJob);
+    const reqTitle=document.createElement("h3");reqTitle.textContent=t.requirements;
+    const reqText=document.createElement("p");reqText.textContent=localized(job,"requirements",tJob);
+    const dutiesTitle=document.createElement("h3");dutiesTitle.textContent=t.responsibilities;
+    const dutiesText=document.createElement("p");dutiesText.textContent=localized(job,"responsibilities",tJob);
+    detailsContent.append(backTitle,reqTitle,reqText,dutiesTitle,dutiesText);
 
     const backActions=document.createElement("div");backActions.className="card-actions";
     const flipToFrontBtn=document.createElement("button");flipToFrontBtn.className="details-toggle";flipToFrontBtn.type="button";
@@ -358,6 +339,7 @@ function renderCards(){
 
     back.append(detailsContent,backActions);
 
+    /* Eventos de giro */
     flipToBackBtn.addEventListener("click",()=>{
       flipCard.classList.add("is-flipped");
       flipToBackBtn.setAttribute("aria-expanded","true");
@@ -381,16 +363,11 @@ async function loadVacancies(){
   }
   const loading=document.createElement("div");loading.className="status";loading.textContent=t.loading;
   list.replaceChildren(loading);list.setAttribute("aria-busy","true");
-
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),FETCH_TIMEOUT_MS);
-
   try{
     const response=await fetch(API_URL,{
       method:"POST",
       headers:{"Accept":"application/json","Content-Type":"application/json"},
-      body:JSON.stringify({language}),
-      signal:controller.signal
+      body:JSON.stringify({})
     });
     if(!response.ok)throw new Error(`HTTP ${response.status}`);
     const data=await response.json();
@@ -398,20 +375,19 @@ async function loadVacancies(){
     else if(data&&Array.isArray(data.value))vacancies=data.value;
     else if(data&&Array.isArray(data.vacancies))vacancies=data.vacancies;
     else throw new Error("La respuesta de la API no tiene el formato esperado.");
-    renderCards();
+    await prepareTranslations();
   }catch(error){
     console.error("Error al consultar la API de postulaciones:",error);
     vacancies=[];showStatus(t.error,{error:true,retry:true});
-  }finally{
-    clearTimeout(timer);
   }
 }
 languageSelect.value=language;
 languageSelect.addEventListener("change",event=>{
   language=UI[event.target.value]?event.target.value:"es";
   saveLanguage(language);
-  loadVacancies();
+  prepareTranslations();
 });
+renderCards();
 loadVacancies();
 </script>
 </body>
