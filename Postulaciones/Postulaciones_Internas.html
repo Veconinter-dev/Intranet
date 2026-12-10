@@ -186,9 +186,9 @@ const LANGUAGE_KEY = "vacancies-language";
 const FETCH_TIMEOUT_MS = 10000;
 
 const UI = {
-  es:{language:"Idioma",loading:"Cargando vacantes…",translating:"Traduciendo…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Verifica la conexión o permisos CORS del flujo e intenta nuevamente.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noExtra:"No hay información adicional disponible.",retry:"Reintentar"},
-  en:{language:"Language",loading:"Loading vacancies…",translating:"Translating…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Check the connection or flow CORS settings and try again.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noExtra:"No additional information available.",retry:"Try again"},
-  pt:{language:"Idioma",loading:"Carregando vagas…",translating:"Traduzindo…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Verifique a conexão ou as permissões CORS do fluxo e tente novamente.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noExtra:"Não há informações adicionais disponíveis.",retry:"Tentar novamente"}
+  es:{language:"Idioma",loading:"Cargando vacantes…",translating:"Traduciendo contenido…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Verifica la conexión o permisos CORS del flujo e intenta nuevamente.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noExtra:"No hay información adicional disponible.",retry:"Reintentar"},
+  en:{language:"Language",loading:"Loading vacancies…",translating:"Translating content…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Check the connection or flow CORS settings and try again.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noExtra:"No additional information available.",retry:"Try again"},
+  pt:{language:"Idioma",loading:"Carregando vagas…",translating:"Traduzindo conteúdo…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Verifique a conexão ou as permissões CORS do fluxo e tente novamente.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noExtra:"Não há informações adicionais disponíveis.",retry:"Tentar novamente"}
 };
 
 const FIELD_ALIASES = {
@@ -265,49 +265,136 @@ function localized(record,field,translatedRecord){
   return getSourceText(record,field);
 }
 
-function isValidTranslation(out,source){
+function isValidTranslation(out){
   if(!out)return false;
   const lower=out.toLowerCase();
-  if(lower.includes("mymemory warning")||lower.includes("query length limit")||lower.includes("invalid language pair")){
+  if(
+    lower.includes("mymemory warning")||
+    lower.includes("query length limit")||
+    lower.includes("invalid language pair")||
+    lower.includes("too many requests")
+  ){
     return false;
   }
   return out.trim().length>0;
 }
 
-async function translateString(text,targetLang,sourceLang="es",timeoutMs=6000){
-  const clean=cleanText(text);
+/* Divide por párrafos/líneas y luego por oraciones para no cortar palabras */
+function splitIntoSafeSegments(text,maxLen=380){
+  const paragraphs=String(text).split("\n");
+  const segments=[];
+
+  for(const para of paragraphs){
+    const trimmed=para.trim();
+    if(!trimmed){
+      segments.push("\n");
+      continue;
+    }
+    if(trimmed.length<=maxLen){
+      segments.push(trimmed);
+      continue;
+    }
+    const sentences=trimmed.match(/[^.!?]+(?:[.!?]+|$)/g)||[trimmed];
+    let current="";
+    for(const s of sentences){
+      const part=s.trim();
+      if(!part)continue;
+      if((current+" "+part).trim().length<=maxLen){
+        current=(current+" "+part).trim();
+      }else{
+        if(current)segments.push(current);
+        if(part.length<=maxLen){
+          current=part;
+        }else{
+          const words=part.split(/\s+/);
+          let wBuf="";
+          for(const w of words){
+            if((wBuf+" "+w).trim().length<=maxLen){
+              wBuf=(wBuf+" "+w).trim();
+            }else{
+              if(wBuf)segments.push(wBuf);
+              wBuf=w;
+            }
+          }
+          current=wBuf;
+        }
+      }
+    }
+    if(current)segments.push(current);
+  }
+  return segments;
+}
+
+async function fetchMyMemory(chunk,targetLang,sourceLang,timeoutMs){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    const url=`https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
+    const res=await fetch(url,{signal:controller.signal});
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    const candidate=cleanText(data?.responseData?.translatedText);
+    return isValidTranslation(candidate)?candidate:"";
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+async function fetchLingva(chunk,targetLang,sourceLang,timeoutMs){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    const url=`https://lingva.ml/api/v1/${encodeURIComponent(sourceLang)}/${encodeURIComponent(targetLang)}/${encodeURIComponent(chunk)}`;
+    const res=await fetch(url,{signal:controller.signal});
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    const candidate=cleanText(data?.translation);
+    return isValidTranslation(candidate)?candidate:"";
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+async function translateSegment(segment,targetLang,sourceLang="es"){
+  if(segment==="\n")return "\n";
+  const clean=cleanText(segment);
   if(!clean||targetLang===sourceLang)return clean;
 
   const cacheKey=`${sourceLang}|${targetLang}|${clean}`;
   if(translationCache.has(cacheKey))return translationCache.get(cacheKey);
 
-  const maxChunk=420;
-  const chunks=[];
-  for(let i=0;i<clean.length;i+=maxChunk){
-    chunks.push(clean.slice(i,i+maxChunk));
-  }
+  let translated="";
+  try{
+    translated=await fetchMyMemory(clean,targetLang,sourceLang,6500);
+  }catch(_){}
 
-  const translatedChunks=[];
-  for(const chunk of chunks){
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  if(!translated){
     try{
-      const url=`https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
-      const res=await fetch(url,{signal:controller.signal});
-      if(!res.ok)throw new Error(`HTTP ${res.status}`);
-      const data=await res.json();
-      const candidate=cleanText(data?.responseData?.translatedText);
-      translatedChunks.push(isValidTranslation(candidate,chunk)?candidate:chunk);
-    }catch(_){
-      translatedChunks.push(chunk);
-    }finally{
-      clearTimeout(timer);
-    }
+      translated=await fetchLingva(clean,targetLang,sourceLang,6500);
+    }catch(_){}
   }
 
-  const result=translatedChunks.join(" ").replace(/[ \t]+\n/g,"\n").trim()||clean;
-  translationCache.set(cacheKey,result);
-  return result;
+  const finalResult=translated||clean;
+  translationCache.set(cacheKey,finalResult);
+  return finalResult;
+}
+
+async function translateString(text,targetLang,sourceLang="es"){
+  const clean=cleanText(text);
+  if(!clean||targetLang===sourceLang)return clean;
+
+  const segments=splitIntoSafeSegments(clean);
+  const translatedSegments=[];
+
+  for(const seg of segments){
+    const out=await translateSegment(seg,targetLang,sourceLang);
+    translatedSegments.push(out);
+  }
+
+  return translatedSegments
+    .join("\n")
+    .replace(/\n{3,}/g,"\n\n")
+    .trim();
 }
 
 async function prepareTranslations(){
