@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="es">
 <head>
@@ -5,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Postulaciones internas</title>
+
 <style>
 :root{
   --brand-blue:#123b63;
@@ -15,7 +17,6 @@
   --shadow:0 8px 24px rgba(15,40,65,.15);
   --danger:#9b2c2c;
   --card-h:480px;
-  /* Velo más suave para que el fondo se vea nítido y con colores vivos */
   --card-bg:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.55)),url("./FondoOLab.png");
 }
 *{box-sizing:border-box}
@@ -26,7 +27,6 @@ body{margin:0;padding:24px;color:var(--text);font-family:Arial,Helvetica,sans-se
 select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border-radius:6px;background:#fff;color:var(--text);font-size:13px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;align-items:stretch}
 
-/* Contenedor 3D de tamaño estándar */
 .flip-card{
   background:transparent;
   perspective:1400px;
@@ -43,7 +43,6 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
   transform:rotateY(180deg);
 }
 
-/* Caras frontal y trasera con el mismo tamaño y fondo */
 .vacancy-card,.card-back{
   position:absolute;
   top:0;
@@ -68,7 +67,6 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
   transform:rotateY(180deg);
 }
 
-/* Scroll interno cuando el contenido supera la altura estándar */
 .card-content,.details-content{
   padding:20px 22px 12px;
   flex:1 1 auto;
@@ -134,261 +132,847 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
 }
 </style>
 </head>
+
 <body>
 <main class="page">
+
   <div class="toolbar">
     <label for="language" id="language-label">Idioma</label>
     <select id="language" aria-label="Seleccionar idioma">
-      <option value="es">Español</option><option value="en">English</option><option value="pt">Português</option>
+      <option value="es">Español</option>
+      <option value="en">English</option>
+      <option value="pt">Português</option>
     </select>
   </div>
+
   <section id="vacancy-list" class="cards" aria-live="polite" aria-busy="true">
     <div class="status">Cargando vacantes…</div>
   </section>
+
 </main>
+
 <script>
+
+/* =====================================================
+   CONFIGURACIÓN
+===================================================== */
+
+// Coloca aquí la URL regenerada de tu flujo Power Automate.
+// No publiques una URL que contenga una firma de acceso
+// en un repositorio público.
+
 const API_URL = "https://default65bbe6da35e94c18993bee2c16cb7e.64.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/24/workflows/e56d136e8efb47a78f7c2bbad7fa1aee/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=7LUSzumrWw8wHZjrgT9-oNWvhKH1XmUxTcdnhLwt2Vw";
+
 const LANGUAGE_KEY = "vacancies-language";
 
+/* =====================================================
+   TEXTOS DE INTERFAZ
+===================================================== */
+
 const UI = {
-  es:{language:"Idioma",loading:"Cargando vacantes…",translating:"Traduciendo contenido…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Intenta nuevamente más tarde.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noInfo:"No informado",retry:"Reintentar"},
-  en:{language:"Language",loading:"Loading vacancies…",translating:"Translating content…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Please try again later.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noInfo:"Not provided",retry:"Try again"},
-  pt:{language:"Idioma",loading:"Carregando vagas…",translating:"Traduzindo conteúdo…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noInfo:"Não informado",retry:"Tentar novamente"}
+
+  es:{
+    language:"Idioma",
+    loading:"Cargando vacantes…",
+    translating:"Traduciendo contenido completo…",
+    empty:"En este momento no hay vacantes internas publicadas.",
+    error:"No fue posible cargar las vacantes. Intenta nuevamente más tarde.",
+    configuration:"Falta configurar la conexión con la API.",
+    directReport:"Reporte directo",
+    direction:"Dirección",
+    country:"País",
+    start:"Fecha de inicio",
+    end:"Fecha fin",
+    view:"Ver detalle",
+    hide:"Volver al frente",
+    requirements:"Requisitos",
+    responsibilities:"Funciones principales",
+    noInfo:"No informado",
+    retry:"Reintentar"
+  },
+
+  en:{
+    language:"Language",
+    loading:"Loading vacancies…",
+    translating:"Translating complete vacancy information…",
+    empty:"There are currently no published internal vacancies.",
+    error:"Vacancies could not be loaded. Please try again later.",
+    configuration:"The API connection has not been configured.",
+    directReport:"Reports to",
+    direction:"Department",
+    country:"Country",
+    start:"Start date",
+    end:"End date",
+    view:"View details",
+    hide:"Back to front",
+    requirements:"Requirements",
+    responsibilities:"Main responsibilities",
+    noInfo:"Not provided",
+    retry:"Try again"
+  },
+
+  pt:{
+    language:"Idioma",
+    loading:"Carregando vagas…",
+    translating:"Traduzindo o conteúdo completo…",
+    empty:"No momento, não há vagas internas publicadas.",
+    error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",
+    configuration:"A conexão com a API ainda não foi configurada.",
+    directReport:"Reporte direto",
+    direction:"Direção",
+    country:"País",
+    start:"Data de início",
+    end:"Data de término",
+    view:"Ver detalhes",
+    hide:"Voltar à frente",
+    requirements:"Requisitos",
+    responsibilities:"Principais funções",
+    noInfo:"Não informado",
+    retry:"Tentar novamente"
+  }
+
 };
 
-const list=document.getElementById("vacancy-list");
-const languageSelect=document.getElementById("language");
-let vacancies=[];
-let language=readSavedLanguage();
-let translatedVacancies=null;
-let translationToken=0;
-const translationCache=new Map();
+/* =====================================================
+   VARIABLES
+===================================================== */
+
+const list = document.getElementById("vacancy-list");
+const languageSelect = document.getElementById("language");
+
+let vacancies = [];
+let language = readSavedLanguage();
+let translatedVacancies = null;
+let translationToken = 0;
+
+const translationCache = new Map();
+
+/* =====================================================
+   IDIOMA
+===================================================== */
 
 function readSavedLanguage(){
-  try{const saved=localStorage.getItem(LANGUAGE_KEY);return saved&&UI[saved]?saved:"es";}
-  catch(_){return "es";}
-}
-function saveLanguage(value){try{localStorage.setItem(LANGUAGE_KEY,value);}catch(_){}}
-function safeText(value,fallback){
-  if(value===null||value===undefined||value==="")return fallback;
-  if(typeof value==="object")return fallback;
-  return String(value);
-}
-function getSourceText(record,field){
-  const value=record?record[field]:null;
-  if(value&&typeof value==="object"&&!Array.isArray(value))
-    return safeText(value[language]||value.es||value.en||value.pt,UI[language].noInfo);
-  return safeText(value,UI[language].noInfo);
-}
-function localized(record,field,translatedRecord){
-  if(translatedRecord&&translatedRecord[field]){
-    return safeText(translatedRecord[field],UI[language].noInfo);
+
+  try{
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    return saved && UI[saved] ? saved : "es";
+  }catch(_){
+    return "es";
   }
-  return getSourceText(record,field);
+
 }
 
-/* Traducción automática con caché para textos dinámicos */
+function saveLanguage(value){
+
+  try{
+    localStorage.setItem(LANGUAGE_KEY,value);
+  }catch(_){}
+
+}
+
+/* =====================================================
+   OBTENER TEXTO ORIGINAL
+===================================================== */
+
+function getSourceValue(record,field){
+
+  const value = record ? record[field] : null;
+
+  if(value === null || value === undefined || value === ""){
+
+    return {
+      text:UI.es.noInfo,
+      sourceLang:"es"
+    };
+
+  }
+
+  // Compatibilidad con valores que SharePoint entrega como objetos.
+  if(typeof value === "object" && !Array.isArray(value)){
+
+    // Si ya existe una traducción para el idioma elegido.
+    if(value[language]){
+
+      return {
+        text:String(value[language]),
+        sourceLang:language
+      };
+
+    }
+
+    // Busca primero el español y luego los demás idiomas.
+    for(const lang of ["es","en","pt"]){
+
+      if(value[lang]){
+
+        return {
+          text:String(value[lang]),
+          sourceLang:lang
+        };
+
+      }
+
+    }
+
+    // Campos de elección de SharePoint.
+    if(value.Value !== undefined){
+
+      return {
+        text:String(value.Value),
+        sourceLang:"es"
+      };
+
+    }
+
+    if(value.Title !== undefined){
+
+      return {
+        text:String(value.Title),
+        sourceLang:"es"
+      };
+
+    }
+
+    return {
+      text:UI.es.noInfo,
+      sourceLang:"es"
+    };
+
+  }
+
+  return {
+    text:String(value),
+    sourceLang:"es"
+  };
+
+}
+
+function getSourceText(record,field){
+
+  return getSourceValue(record,field).text;
+
+}
+
+function localized(record,field,translatedRecord){
+
+  if(
+    translatedRecord &&
+    translatedRecord[field] !== undefined &&
+    translatedRecord[field] !== null
+  ){
+
+    return safeText(
+      translatedRecord[field],
+      UI[language].noInfo
+    );
+
+  }
+
+  return getSourceText(record,field);
+
+}
+
+function safeText(value,fallback){
+
+  if(value === null || value === undefined || value === ""){
+    return fallback;
+  }
+
+  if(typeof value === "object"){
+    return fallback;
+  }
+
+  return String(value);
+
+}
+
+/* =====================================================
+   DIVIDIR TEXTOS LARGOS
+===================================================== */
+
+function splitText(text,maxLength=450){
+
+  const chunks = [];
+  let remaining = String(text);
+
+  while(remaining.length > maxLength){
+
+    let cut = remaining.lastIndexOf(" ",maxLength);
+
+    if(cut < maxLength * 0.5){
+      cut = maxLength;
+    }
+
+    chunks.push(remaining.slice(0,cut));
+    remaining = remaining.slice(cut);
+
+  }
+
+  if(remaining){
+    chunks.push(remaining);
+  }
+
+  return chunks;
+
+}
+
+/* =====================================================
+   TRADUCCIÓN AUTOMÁTICA
+===================================================== */
+
 async function translateString(text,targetLang,sourceLang="es"){
-  const clean=String(text||"").trim();
-  if(!clean||clean===UI.es.noInfo||clean===UI.en.noInfo||clean===UI.pt.noInfo||targetLang===sourceLang){
+
+  const clean = String(text || "").trim();
+
+  if(!clean){
     return text;
   }
-  const cacheKey=`${sourceLang}|${targetLang}|${clean}`;
-  if(translationCache.has(cacheKey))return translationCache.get(cacheKey);
 
-  const maxChunk=450;
-  const chunks=[];
-  for(let i=0;i<clean.length;i+=maxChunk){
-    chunks.push(clean.slice(i,i+maxChunk));
+  if(targetLang === sourceLang){
+    return text;
   }
 
-  const translatedChunks=[];
+  if(
+    clean === UI.es.noInfo ||
+    clean === UI.en.noInfo ||
+    clean === UI.pt.noInfo
+  ){
+    return UI[targetLang].noInfo;
+  }
+
+  const cacheKey = `${sourceLang}|${targetLang}|${clean}`;
+
+  if(translationCache.has(cacheKey)){
+    return translationCache.get(cacheKey);
+  }
+
+  const chunks = splitText(clean);
+  const translatedChunks = [];
+
   for(const chunk of chunks){
-    const url=`https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
-    const res=await fetch(url);
-    if(!res.ok)throw new Error(`HTTP ${res.status}`);
-    const data=await res.json();
-    const out=data?.responseData?.translatedText;
-    translatedChunks.push(out||chunk);
+
+    const url =
+      "https://api.mymemory.translated.net/get?q=" +
+      encodeURIComponent(chunk) +
+      "&langpair=" +
+      encodeURIComponent(sourceLang) +
+      "|" +
+      encodeURIComponent(targetLang);
+
+    const response = await fetch(url);
+
+    if(!response.ok){
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if(
+      data.responseStatus &&
+      Number(data.responseStatus) !== 200
+    ){
+      throw new Error("El servicio de traducción rechazó la solicitud.");
+    }
+
+    const result = data?.responseData?.translatedText;
+
+    if(!result){
+      throw new Error("No se recibió una traducción.");
+    }
+
+    // Decodificar entidades HTML de la respuesta.
+    const decoder = document.createElement("textarea");
+    decoder.innerHTML = result;
+
+    translatedChunks.push(decoder.value);
+
   }
 
-  const result=translatedChunks.join("");
-  translationCache.set(cacheKey,result);
-  return result;
+  const translated = translatedChunks.join("");
+
+  translationCache.set(cacheKey,translated);
+
+  return translated;
+
 }
 
+/* =====================================================
+   TRADUCIR TODOS LOS CAMPOS DE LAS VACANTES
+===================================================== */
+
 async function prepareTranslations(){
-  const token=++translationToken;
-  const fields=["title","description","direction","directReport","country","requirements","responsibilities"];
 
-  if(!Array.isArray(vacancies)||vacancies.length===0){
-    translatedVacancies=null;
+  const token = ++translationToken;
+
+  // Todos los campos que contienen información de la vacante.
+  const fields = [
+    "title",
+    "description",
+    "direction",
+    "directReport",
+    "country",
+    "requirements",
+    "responsibilities"
+  ];
+
+  if(!Array.isArray(vacancies) || vacancies.length === 0){
+
+    translatedVacancies = null;
     renderCards();
     return;
+
   }
 
-  if(language==="es"){
-    translatedVacancies=null;
+  // El español es el idioma original.
+  if(language === "es"){
+
+    translatedVacancies = null;
     renderCards();
     return;
+
   }
 
-  const loading=document.createElement("div");
-  loading.className="status";
-  loading.textContent=UI[language].translating;
+  const loading = document.createElement("div");
+  loading.className = "status";
+  loading.textContent = UI[language].translating;
+
   list.replaceChildren(loading);
   list.setAttribute("aria-busy","true");
 
-  try{
-    const items=await Promise.all(vacancies.map(async job=>{
-      const copy={};
-      for(const field of fields){
-        const raw=job?job[field]:null;
-        if(raw&&typeof raw==="object"&&!Array.isArray(raw)&&raw[language]){
-          copy[field]=String(raw[language]);
-        }else{
-          const baseText=getSourceText(job,field);
-          copy[field]=await translateString(baseText,language,"es");
-        }
-      }
-      return copy;
-    }));
+  const translatedItems = [];
 
-    if(token!==translationToken)return;
-    translatedVacancies=items;
-  }catch(err){
-    console.warn("No se pudo traducir todo el contenido, mostrando texto original:",err);
-    if(token!==translationToken)return;
-    translatedVacancies=null;
+  for(const job of vacancies){
+
+    const copy = {};
+
+    for(const field of fields){
+
+      const source = getSourceValue(job,field);
+
+      try{
+
+        copy[field] = await translateString(
+          source.text,
+          language,
+          source.sourceLang
+        );
+
+      }catch(error){
+
+        console.warn(
+          `No se pudo traducir el campo ${field}:`,
+          error
+        );
+
+        // Si falla un campo, conserva su texto original.
+        copy[field] = source.text;
+
+      }
+
+    }
+
+    translatedItems.push(copy);
+
+    // Evita mostrar traducciones de una selección anterior.
+    if(token !== translationToken){
+      return;
+    }
+
   }
+
+  if(token !== translationToken){
+    return;
+  }
+
+  translatedVacancies = translatedItems;
+
   renderCards();
+
 }
+
+/* =====================================================
+   FORMATO DE FECHAS
+===================================================== */
 
 function formatDate(value){
-  if(!value)return UI[language].noInfo;
-  const date=new Date(value);
-  if(Number.isNaN(date.getTime()))return String(value);
-  const locale=language==="pt"?"pt-BR":language==="en"?"en-US":"es-ES";
-  return new Intl.DateTimeFormat(locale,{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"}).format(date);
-}
-function addMeta(container,label,value){
-  const item=document.createElement("div");item.className="meta-item";
-  const heading=document.createElement("span");heading.className="meta-label";heading.textContent=label;
-  const content=document.createElement("span");content.className="meta-value";content.textContent=value;
-  item.append(heading,content);container.append(item);
-}
-function showStatus(message,{error=false,retry=false}={}){
-  const status=document.createElement("div");status.className=error?"status error":"status";
-  const text=document.createElement("div");text.textContent=message;status.append(text);
-  if(retry){
-    const button=document.createElement("button");button.type="button";button.className="retry-button";
-    button.textContent=UI[language].retry;button.addEventListener("click",loadVacancies);status.append(button);
+
+  if(!value){
+    return UI[language].noInfo;
   }
-  list.replaceChildren(status);list.setAttribute("aria-busy","false");
+
+  const date = new Date(value);
+
+  if(Number.isNaN(date.getTime())){
+    return String(value);
+  }
+
+  const locale =
+    language === "pt"
+      ? "pt-BR"
+      : language === "en"
+        ? "en-US"
+        : "es-ES";
+
+  return new Intl.DateTimeFormat(locale,{
+    day:"2-digit",
+    month:"2-digit",
+    year:"numeric",
+    timeZone:"UTC"
+  }).format(date);
+
 }
+
+/* =====================================================
+   METADATOS
+===================================================== */
+
+function addMeta(container,label,value){
+
+  const item = document.createElement("div");
+  item.className = "meta-item";
+
+  const heading = document.createElement("span");
+  heading.className = "meta-label";
+  heading.textContent = label;
+
+  const content = document.createElement("span");
+  content.className = "meta-value";
+  content.textContent = value;
+
+  item.append(heading,content);
+  container.append(item);
+
+}
+
+/* =====================================================
+   MENSAJES DE ESTADO
+===================================================== */
+
+function showStatus(message,{error=false,retry=false}={}){
+
+  const status = document.createElement("div");
+  status.className = error ? "status error" : "status";
+
+  const text = document.createElement("div");
+  text.textContent = message;
+
+  status.append(text);
+
+  if(retry){
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "retry-button";
+    button.textContent = UI[language].retry;
+
+    button.addEventListener("click",loadVacancies);
+
+    status.append(button);
+
+  }
+
+  list.replaceChildren(status);
+  list.setAttribute("aria-busy","false");
+
+}
+
+/* =====================================================
+   DIBUJAR TARJETAS
+===================================================== */
+
 function renderCards(){
-  const t=UI[language];
-  document.documentElement.lang=language;
-  document.getElementById("language-label").textContent=t.language;
+
+  const t = UI[language];
+
+  document.documentElement.lang = language;
+
+  document.getElementById("language-label").textContent = t.language;
+
   languageSelect.setAttribute("aria-label",t.language);
-  list.replaceChildren();list.setAttribute("aria-busy","false");
-  if(!Array.isArray(vacancies)||vacancies.length===0){showStatus(t.empty);return;}
+
+  list.replaceChildren();
+  list.setAttribute("aria-busy","false");
+
+  if(!Array.isArray(vacancies) || vacancies.length === 0){
+
+    showStatus(t.empty);
+    return;
+
+  }
 
   vacancies.forEach((job,index)=>{
-    const tJob=translatedVacancies?translatedVacancies[index]:null;
-    const flipCard=document.createElement("div");flipCard.className="flip-card";
-    const inner=document.createElement("div");inner.className="flip-card-inner";
 
-    /* --- FRENTE --- */
-    const card=document.createElement("article");card.className="vacancy-card";
-    const content=document.createElement("div");content.className="card-content";
-    const title=document.createElement("h2");title.className="card-title";title.textContent=localized(job,"title",tJob);
-    const description=document.createElement("p");description.className="description";description.textContent=localized(job,"description",tJob);
-    const metadata=document.createElement("div");metadata.className="metadata";
-    addMeta(metadata,t.direction,localized(job,"direction",tJob));
-    addMeta(metadata,t.directReport,localized(job,"directReport",tJob));
-    addMeta(metadata,t.country,localized(job,"country",tJob));
+    const tJob = translatedVacancies
+      ? translatedVacancies[index]
+      : null;
+
+    const flipCard = document.createElement("div");
+    flipCard.className = "flip-card";
+
+    const inner = document.createElement("div");
+    inner.className = "flip-card-inner";
+
+    /* FRENTE */
+
+    const card = document.createElement("article");
+    card.className = "vacancy-card";
+
+    const content = document.createElement("div");
+    content.className = "card-content";
+
+    const title = document.createElement("h2");
+    title.className = "card-title";
+    title.textContent = localized(job,"title",tJob);
+
+    const description = document.createElement("p");
+    description.className = "description";
+    description.textContent = localized(job,"description",tJob);
+
+    const metadata = document.createElement("div");
+    metadata.className = "metadata";
+
+    addMeta(
+      metadata,
+      t.direction,
+      localized(job,"direction",tJob)
+    );
+
+    addMeta(
+      metadata,
+      t.directReport,
+      localized(job,"directReport",tJob)
+    );
+
+    addMeta(
+      metadata,
+      t.country,
+      localized(job,"country",tJob)
+    );
+
     content.append(title,description,metadata);
 
-    const dates=document.createElement("div");dates.className="dates";
-    const start=document.createElement("span");start.textContent=`${t.start}: ${formatDate(job.startDate)}`;
-    const end=document.createElement("span");end.textContent=`${t.end}: ${formatDate(job.endDate)}`;
+    /* FECHAS */
+
+    const dates = document.createElement("div");
+    dates.className = "dates";
+
+    const start = document.createElement("span");
+    start.textContent =
+      `${t.start}: ${formatDate(job.startDate)}`;
+
+    const end = document.createElement("span");
+    end.textContent =
+      `${t.end}: ${formatDate(job.endDate)}`;
+
     dates.append(start,end);
 
-    const frontActions=document.createElement("div");frontActions.className="card-actions";
-    const flipToBackBtn=document.createElement("button");flipToBackBtn.className="details-toggle";flipToBackBtn.type="button";
-    flipToBackBtn.textContent=t.view;flipToBackBtn.setAttribute("aria-expanded","false");
+    /* BOTÓN VER DETALLE */
+
+    const frontActions = document.createElement("div");
+    frontActions.className = "card-actions";
+
+    const flipToBackBtn = document.createElement("button");
+    flipToBackBtn.className = "details-toggle";
+    flipToBackBtn.type = "button";
+    flipToBackBtn.textContent = t.view;
+    flipToBackBtn.setAttribute("aria-expanded","false");
+
     frontActions.append(flipToBackBtn);
 
     card.append(content,dates,frontActions);
 
-    /* --- REVERSO --- */
-    const back=document.createElement("section");back.className="card-back";
-    const detailsContent=document.createElement("div");detailsContent.className="details-content";
-    const backTitle=document.createElement("h2");backTitle.className="card-title";backTitle.textContent=localized(job,"title",tJob);
-    const reqTitle=document.createElement("h3");reqTitle.textContent=t.requirements;
-    const reqText=document.createElement("p");reqText.textContent=localized(job,"requirements",tJob);
-    const dutiesTitle=document.createElement("h3");dutiesTitle.textContent=t.responsibilities;
-    const dutiesText=document.createElement("p");dutiesText.textContent=localized(job,"responsibilities",tJob);
-    detailsContent.append(backTitle,reqTitle,reqText,dutiesTitle,dutiesText);
+    /* REVERSO */
 
-    const backActions=document.createElement("div");backActions.className="card-actions";
-    const flipToFrontBtn=document.createElement("button");flipToFrontBtn.className="details-toggle";flipToFrontBtn.type="button";
-    flipToFrontBtn.textContent=t.hide;
+    const back = document.createElement("section");
+    back.className = "card-back";
+
+    const detailsContent = document.createElement("div");
+    detailsContent.className = "details-content";
+
+    const backTitle = document.createElement("h2");
+    backTitle.className = "card-title";
+    backTitle.textContent = localized(job,"title",tJob);
+
+    const reqTitle = document.createElement("h3");
+    reqTitle.textContent = t.requirements;
+
+    const reqText = document.createElement("p");
+    reqText.textContent = localized(job,"requirements",tJob);
+
+    const dutiesTitle = document.createElement("h3");
+    dutiesTitle.textContent = t.responsibilities;
+
+    const dutiesText = document.createElement("p");
+    dutiesText.textContent = localized(job,"responsibilities",tJob);
+
+    detailsContent.append(
+      backTitle,
+      reqTitle,
+      reqText,
+      dutiesTitle,
+      dutiesText
+    );
+
+    /* BOTÓN VOLVER */
+
+    const backActions = document.createElement("div");
+    backActions.className = "card-actions";
+
+    const flipToFrontBtn = document.createElement("button");
+    flipToFrontBtn.className = "details-toggle";
+    flipToFrontBtn.type = "button";
+    flipToFrontBtn.textContent = t.hide;
+
     backActions.append(flipToFrontBtn);
 
     back.append(detailsContent,backActions);
 
-    /* Eventos de giro */
+    /* EVENTOS DE GIRO */
+
     flipToBackBtn.addEventListener("click",()=>{
+
       flipCard.classList.add("is-flipped");
+
       flipToBackBtn.setAttribute("aria-expanded","true");
+
       flipToFrontBtn.focus();
+
     });
+
     flipToFrontBtn.addEventListener("click",()=>{
+
       flipCard.classList.remove("is-flipped");
+
       flipToBackBtn.setAttribute("aria-expanded","false");
+
       flipToBackBtn.focus();
+
     });
 
     inner.append(card,back);
     flipCard.append(inner);
     list.append(flipCard);
+
   });
+
 }
+
+/* =====================================================
+   CARGAR VACANTES DESDE POWER AUTOMATE
+===================================================== */
+
 async function loadVacancies(){
-  const t=UI[language];
-  if(!API_URL||API_URL==="PEGAR_AQUI_LA_URL_COMPLETA_DE_POWER_AUTOMATE"){
-    vacancies=[];showStatus(t.configuration,{error:true});return;
-  }
-  const loading=document.createElement("div");loading.className="status";loading.textContent=t.loading;
-  list.replaceChildren(loading);list.setAttribute("aria-busy","true");
-  try{
-    const response=await fetch(API_URL,{
-      method:"POST",
-      headers:{"Accept":"application/json","Content-Type":"application/json"},
-      body:JSON.stringify({})
+
+  const t = UI[language];
+
+  if(
+    !API_URL ||
+    API_URL === "REEMPLAZAR_POR_URL_DEL_FLUJO"
+  ){
+
+    vacancies = [];
+
+    showStatus(t.configuration,{
+      error:true
     });
-    if(!response.ok)throw new Error(`HTTP ${response.status}`);
-    const data=await response.json();
-    if(Array.isArray(data))vacancies=data;
-    else if(data&&Array.isArray(data.value))vacancies=data.value;
-    else if(data&&Array.isArray(data.vacancies))vacancies=data.vacancies;
-    else throw new Error("La respuesta de la API no tiene el formato esperado.");
-    await prepareTranslations();
-  }catch(error){
-    console.error("Error al consultar la API de postulaciones:",error);
-    vacancies=[];showStatus(t.error,{error:true,retry:true});
+
+    return;
+
   }
+
+  const loading = document.createElement("div");
+  loading.className = "status";
+  loading.textContent = t.loading;
+
+  list.replaceChildren(loading);
+  list.setAttribute("aria-busy","true");
+
+  try{
+
+    const response = await fetch(API_URL,{
+
+      method:"POST",
+
+      headers:{
+        "Accept":"application/json",
+        "Content-Type":"application/json"
+      },
+
+      body:JSON.stringify({})
+
+    });
+
+    if(!response.ok){
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if(Array.isArray(data)){
+
+      vacancies = data;
+
+    }else if(data && Array.isArray(data.value)){
+
+      vacancies = data.value;
+
+    }else if(data && Array.isArray(data.vacancies)){
+
+      vacancies = data.vacancies;
+
+    }else{
+
+      throw new Error(
+        "La respuesta de la API no tiene el formato esperado."
+      );
+
+    }
+
+    await prepareTranslations();
+
+  }catch(error){
+
+    console.error(
+      "Error al consultar la API de postulaciones:",
+      error
+    );
+
+    vacancies = [];
+
+    showStatus(t.error,{
+      error:true,
+      retry:true
+    });
+
+  }
+
 }
-languageSelect.value=language;
+
+/* =====================================================
+   SELECTOR DE IDIOMA
+===================================================== */
+
+languageSelect.value = language;
+
 languageSelect.addEventListener("change",event=>{
-  language=UI[event.target.value]?event.target.value:"es";
+
+  language = UI[event.target.value]
+    ? event.target.value
+    : "es";
+
   saveLanguage(language);
+
   prepareTranslations();
+
 });
+
+/* =====================================================
+   INICIALIZACIÓN
+===================================================== */
+
 renderCards();
 loadVacancies();
+
 </script>
 </body>
 </html>
