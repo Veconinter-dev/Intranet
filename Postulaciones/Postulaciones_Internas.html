@@ -117,6 +117,7 @@ select{min-width:140px;padding:8px 28px 8px 11px;border:1px solid #b8c5d1;border
 .details-content h3{margin:0 0 5px;color:var(--brand-blue);font-size:12.5px}
 .details-content p{margin:0 0 12px;font-size:12px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
 .details-content p:last-child{margin-bottom:0}
+.empty-detail{color:var(--muted);font-style:italic}
 
 .status{grid-column:1/-1;padding:36px 18px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--border);border-radius:10px;line-height:1.55;font-size:13.5px}
 .status.error{color:var(--danger);border-color:#e7bcbc}
@@ -151,9 +152,9 @@ const API_URL = "https://default65bbe6da35e94c18993bee2c16cb7e.64.environment.ap
 const LANGUAGE_KEY = "vacancies-language";
 
 const UI = {
-  es:{language:"Idioma",loading:"Cargando vacantes…",translating:"Traduciendo contenido…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Intenta nuevamente más tarde.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noInfo:"No informado",retry:"Reintentar"},
-  en:{language:"Language",loading:"Loading vacancies…",translating:"Translating content…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Please try again later.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noInfo:"Not provided",retry:"Try again"},
-  pt:{language:"Idioma",loading:"Carregando vagas…",translating:"Traduzindo conteúdo…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noInfo:"Não informado",retry:"Tentar novamente"}
+  es:{language:"Idioma",loading:"Cargando vacantes…",translating:"Traduciendo contenido…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Intenta nuevamente más tarde.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noExtra:"No hay información adicional disponible.",retry:"Reintentar"},
+  en:{language:"Language",loading:"Loading vacancies…",translating:"Translating content…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Please try again later.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noExtra:"No additional information available.",retry:"Try again"},
+  pt:{language:"Idioma",loading:"Carregando vagas…",translating:"Traduzindo conteúdo…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noExtra:"Não há informações adicionais disponíveis.",retry:"Tentar novamente"}
 };
 
 const list=document.getElementById("vacancy-list");
@@ -169,30 +170,29 @@ function readSavedLanguage(){
   catch(_){return "es";}
 }
 function saveLanguage(value){try{localStorage.setItem(LANGUAGE_KEY,value);}catch(_){}}
-function safeText(value,fallback){
-  if(value===null||value===undefined||value==="")return fallback;
-  if(typeof value==="object")return fallback;
-  return String(value);
+function cleanText(value){
+  if(value===null||value===undefined||typeof value==="object")return "";
+  return String(value).trim();
 }
 function getSourceText(record,field){
   const value=record?record[field]:null;
-  if(value&&typeof value==="object"&&!Array.isArray(value))
-    return safeText(value[language]||value.es||value.en||value.pt,UI[language].noInfo);
-  return safeText(value,UI[language].noInfo);
+  if(value&&typeof value==="object"&&!Array.isArray(value)){
+    return cleanText(value[language]||value.es||value.en||value.pt);
+  }
+  return cleanText(value);
 }
 function localized(record,field,translatedRecord){
-  if(translatedRecord&&translatedRecord[field]){
-    return safeText(translatedRecord[field],UI[language].noInfo);
+  if(translatedRecord&&Object.prototype.hasOwnProperty.call(translatedRecord,field)){
+    return cleanText(translatedRecord[field]);
   }
   return getSourceText(record,field);
 }
 
-/* Traducción automática con caché para textos dinámicos */
+/* Traducción automática con caché para textos no vacíos */
 async function translateString(text,targetLang,sourceLang="es"){
-  const clean=String(text||"").trim();
-  if(!clean||clean===UI.es.noInfo||clean===UI.en.noInfo||clean===UI.pt.noInfo||targetLang===sourceLang){
-    return text;
-  }
+  const clean=cleanText(text);
+  if(!clean||targetLang===sourceLang)return clean;
+
   const cacheKey=`${sourceLang}|${targetLang}|${clean}`;
   if(translationCache.has(cacheKey))return translationCache.get(cacheKey);
 
@@ -209,7 +209,7 @@ async function translateString(text,targetLang,sourceLang="es"){
     if(!res.ok)throw new Error(`HTTP ${res.status}`);
     const data=await res.json();
     const out=data?.responseData?.translatedText;
-    translatedChunks.push(out||chunk);
+    translatedChunks.push(cleanText(out)||chunk);
   }
 
   const result=translatedChunks.join("");
@@ -221,13 +221,7 @@ async function prepareTranslations(){
   const token=++translationToken;
   const fields=["title","description","direction","directReport","country","requirements","responsibilities"];
 
-  if(!Array.isArray(vacancies)||vacancies.length===0){
-    translatedVacancies=null;
-    renderCards();
-    return;
-  }
-
-  if(language==="es"){
+  if(!Array.isArray(vacancies)||vacancies.length===0||language==="es"){
     translatedVacancies=null;
     renderCards();
     return;
@@ -245,10 +239,10 @@ async function prepareTranslations(){
       for(const field of fields){
         const raw=job?job[field]:null;
         if(raw&&typeof raw==="object"&&!Array.isArray(raw)&&raw[language]){
-          copy[field]=String(raw[language]);
+          copy[field]=cleanText(raw[language]);
         }else{
           const baseText=getSourceText(job,field);
-          copy[field]=await translateString(baseText,language,"es");
+          copy[field]=baseText?await translateString(baseText,language,"es"):"";
         }
       }
       return copy;
@@ -265,17 +259,20 @@ async function prepareTranslations(){
 }
 
 function formatDate(value){
-  if(!value)return UI[language].noInfo;
-  const date=new Date(value);
-  if(Number.isNaN(date.getTime()))return String(value);
+  const clean=cleanText(value);
+  if(!clean)return "";
+  const date=new Date(clean);
+  if(Number.isNaN(date.getTime()))return clean;
   const locale=language==="pt"?"pt-BR":language==="en"?"en-US":"es-ES";
   return new Intl.DateTimeFormat(locale,{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"}).format(date);
 }
 function addMeta(container,label,value){
+  if(!value)return false;
   const item=document.createElement("div");item.className="meta-item";
   const heading=document.createElement("span");heading.className="meta-label";heading.textContent=label;
   const content=document.createElement("span");content.className="meta-value";content.textContent=value;
   item.append(heading,content);container.append(item);
+  return true;
 }
 function showStatus(message,{error=false,retry=false}={}){
   const status=document.createElement("div");status.className=error?"status error":"status";
@@ -302,35 +299,80 @@ function renderCards(){
     /* --- FRENTE --- */
     const card=document.createElement("article");card.className="vacancy-card";
     const content=document.createElement("div");content.className="card-content";
-    const title=document.createElement("h2");title.className="card-title";title.textContent=localized(job,"title",tJob);
-    const description=document.createElement("p");description.className="description";description.textContent=localized(job,"description",tJob);
-    const metadata=document.createElement("div");metadata.className="metadata";
-    addMeta(metadata,t.direction,localized(job,"direction",tJob));
-    addMeta(metadata,t.directReport,localized(job,"directReport",tJob));
-    addMeta(metadata,t.country,localized(job,"country",tJob));
-    content.append(title,description,metadata);
 
-    const dates=document.createElement("div");dates.className="dates";
-    const start=document.createElement("span");start.textContent=`${t.start}: ${formatDate(job.startDate)}`;
-    const end=document.createElement("span");end.textContent=`${t.end}: ${formatDate(job.endDate)}`;
-    dates.append(start,end);
+    const titleText=localized(job,"title",tJob);
+    if(titleText){
+      const title=document.createElement("h2");title.className="card-title";title.textContent=titleText;
+      content.append(title);
+    }
+
+    const descText=localized(job,"description",tJob);
+    if(descText){
+      const description=document.createElement("p");description.className="description";description.textContent=descText;
+      content.append(description);
+    }
+
+    const metadata=document.createElement("div");metadata.className="metadata";
+    let hasMeta=false;
+    if(addMeta(metadata,t.direction,localized(job,"direction",tJob)))hasMeta=true;
+    if(addMeta(metadata,t.directReport,localized(job,"directReport",tJob)))hasMeta=true;
+    if(addMeta(metadata,t.country,localized(job,"country",tJob)))hasMeta=true;
+    if(hasMeta)content.append(metadata);
+
+    card.append(content);
+
+    const startFormatted=formatDate(job.startDate);
+    const endFormatted=formatDate(job.endDate);
+    if(startFormatted||endFormatted){
+      const dates=document.createElement("div");dates.className="dates";
+      if(startFormatted){
+        const start=document.createElement("span");start.textContent=`${t.start}: ${startFormatted}`;
+        dates.append(start);
+      }
+      if(endFormatted){
+        const end=document.createElement("span");end.textContent=`${t.end}: ${endFormatted}`;
+        dates.append(end);
+      }
+      card.append(dates);
+    }
 
     const frontActions=document.createElement("div");frontActions.className="card-actions";
     const flipToBackBtn=document.createElement("button");flipToBackBtn.className="details-toggle";flipToBackBtn.type="button";
     flipToBackBtn.textContent=t.view;flipToBackBtn.setAttribute("aria-expanded","false");
     frontActions.append(flipToBackBtn);
-
-    card.append(content,dates,frontActions);
+    card.append(frontActions);
 
     /* --- REVERSO --- */
     const back=document.createElement("section");back.className="card-back";
     const detailsContent=document.createElement("div");detailsContent.className="details-content";
-    const backTitle=document.createElement("h2");backTitle.className="card-title";backTitle.textContent=localized(job,"title",tJob);
-    const reqTitle=document.createElement("h3");reqTitle.textContent=t.requirements;
-    const reqText=document.createElement("p");reqText.textContent=localized(job,"requirements",tJob);
-    const dutiesTitle=document.createElement("h3");dutiesTitle.textContent=t.responsibilities;
-    const dutiesText=document.createElement("p");dutiesText.textContent=localized(job,"responsibilities",tJob);
-    detailsContent.append(backTitle,reqTitle,reqText,dutiesTitle,dutiesText);
+
+    if(titleText){
+      const backTitle=document.createElement("h2");backTitle.className="card-title";backTitle.textContent=titleText;
+      detailsContent.append(backTitle);
+    }
+
+    const reqValue=localized(job,"requirements",tJob);
+    const dutiesValue=localized(job,"responsibilities",tJob);
+    let hasBackDetails=false;
+
+    if(reqValue){
+      const reqTitle=document.createElement("h3");reqTitle.textContent=t.requirements;
+      const reqText=document.createElement("p");reqText.textContent=reqValue;
+      detailsContent.append(reqTitle,reqText);
+      hasBackDetails=true;
+    }
+
+    if(dutiesValue){
+      const dutiesTitle=document.createElement("h3");dutiesTitle.textContent=t.responsibilities;
+      const dutiesText=document.createElement("p");dutiesText.textContent=dutiesValue;
+      detailsContent.append(dutiesTitle,dutiesText);
+      hasBackDetails=true;
+    }
+
+    if(!hasBackDetails){
+      const emptyNote=document.createElement("p");emptyNote.className="empty-detail";emptyNote.textContent=t.noExtra;
+      detailsContent.append(emptyNote);
+    }
 
     const backActions=document.createElement("div");backActions.className="card-actions";
     const flipToFrontBtn=document.createElement("button");flipToFrontBtn.className="details-toggle";flipToFrontBtn.type="button";
