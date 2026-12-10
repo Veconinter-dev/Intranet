@@ -9,13 +9,13 @@
 :root{
   --brand-blue:#123b63;
   --brand-accent:#e6a23c;
-  --text:#263746;
-  --muted:#5c6b78;
+  --text:#1e2d3b;
+  --muted:#4b5a68;
   --border:#d9e1e8;
-  --shadow:0 8px 24px rgba(15,40,65,.13);
+  --shadow:0 8px 24px rgba(15,40,65,.15);
   --danger:#9b2c2c;
-  /* Si subes FondoOLab.png a la misma carpeta en GitHub, cambia la URL a: url("./FondoOLab.png") */
-  --card-bg:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.96)),url("./FondoOLab.png");
+  /* Velo más suave para que el fondo se vea nítido y con colores vivos */
+  --card-bg:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.55)),url("./FondoOLab.png");
 }
 *{box-sizing:border-box}
 body{margin:0;padding:24px;color:var(--text);font-family:Arial,Helvetica,sans-serif;background:#f2f5f8}
@@ -51,8 +51,9 @@ select{min-width:145px;padding:9px 32px 9px 12px;border:1px solid #b8c5d1;border
   background-image:var(--card-bg);
   background-position:center;
   background-size:cover;
+  filter:contrast(1.05) saturate(1.12);
   box-shadow:var(--shadow);
-  border:1px solid rgba(18,59,99,.12);
+  border:1px solid rgba(18,59,99,.16);
   display:flex;
   flex-direction:column;
   -webkit-backface-visibility:hidden;
@@ -87,7 +88,18 @@ select{min-width:145px;padding:9px 32px 9px 12px;border:1px solid #b8c5d1;border
 .meta-item{min-width:0}
 .meta-label{display:block;margin-bottom:4px;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .meta-value{font-size:13px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-line}
-.dates{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;padding:13px 20px;border-top:1px solid rgba(18,59,99,.12);color:var(--brand-blue);font-size:12px;font-weight:700}
+.dates{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:8px 18px;
+  padding:13px 20px;
+  border-top:1px solid rgba(18,59,99,.15);
+  background:rgba(255,255,255,.45);
+  color:var(--brand-blue);
+  font-size:12px;
+  font-weight:700;
+}
 .card-actions{padding:16px 25px 22px;text-align:center;margin-top:auto}
 .details-toggle,.retry-button{appearance:none;border:0;border-radius:6px;padding:11px 22px;min-width:145px;background:var(--brand-blue);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
 .details-toggle:hover,.retry-button:hover{filter:brightness(1.12)}
@@ -130,15 +142,18 @@ const API_URL = "https://default65bbe6da35e94c18993bee2c16cb7e.64.environment.ap
 const LANGUAGE_KEY = "vacancies-language";
 
 const UI = {
-  es:{language:"Idioma",loading:"Cargando vacantes…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Intenta nuevamente más tarde.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noInfo:"No informado",retry:"Reintentar"},
-  en:{language:"Language",loading:"Loading vacancies…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Please try again later.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noInfo:"Not provided",retry:"Try again"},
-  pt:{language:"Idioma",loading:"Carregando vagas…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noInfo:"Não informado",retry:"Tentar novamente"}
+  es:{language:"Idioma",loading:"Cargando vacantes…",translating:"Traduciendo contenido…",empty:"En este momento no hay vacantes internas publicadas.",error:"No fue posible cargar las vacantes. Intenta nuevamente más tarde.",configuration:"Falta configurar la conexión con la API.",directReport:"Reporte directo",direction:"Dirección",country:"País",start:"Fecha de inicio",end:"Fecha fin",view:"Ver detalle",hide:"Volver al frente",requirements:"Requisitos",responsibilities:"Funciones principales",noInfo:"No informado",retry:"Reintentar"},
+  en:{language:"Language",loading:"Loading vacancies…",translating:"Translating content…",empty:"There are currently no published internal vacancies.",error:"Vacancies could not be loaded. Please try again later.",configuration:"The API connection has not been configured.",directReport:"Reports to",direction:"Department",country:"Country",start:"Start date",end:"End date",view:"View details",hide:"Back to front",requirements:"Requirements",responsibilities:"Main responsibilities",noInfo:"Not provided",retry:"Try again"},
+  pt:{language:"Idioma",loading:"Carregando vagas…",translating:"Traduzindo conteúdo…",empty:"No momento, não há vagas internas publicadas.",error:"Não foi possível carregar as vagas. Tente novamente mais tarde.",configuration:"A conexão com a API ainda não foi configurada.",directReport:"Reporte direto",direction:"Direção",country:"País",start:"Data de início",end:"Data de término",view:"Ver detalhes",hide:"Voltar à frente",requirements:"Requisitos",responsibilities:"Principais funções",noInfo:"Não informado",retry:"Tentar novamente"}
 };
 
 const list=document.getElementById("vacancy-list");
 const languageSelect=document.getElementById("language");
 let vacancies=[];
 let language=readSavedLanguage();
+let translatedVacancies=null;
+let translationToken=0;
+const translationCache=new Map();
 
 function readSavedLanguage(){
   try{const saved=localStorage.getItem(LANGUAGE_KEY);return saved&&UI[saved]?saved:"es";}
@@ -150,12 +165,99 @@ function safeText(value,fallback){
   if(typeof value==="object")return fallback;
   return String(value);
 }
-function localized(record,field){
+function getSourceText(record,field){
   const value=record?record[field]:null;
   if(value&&typeof value==="object"&&!Array.isArray(value))
     return safeText(value[language]||value.es||value.en||value.pt,UI[language].noInfo);
   return safeText(value,UI[language].noInfo);
 }
+function localized(record,field,translatedRecord){
+  if(translatedRecord&&translatedRecord[field]){
+    return safeText(translatedRecord[field],UI[language].noInfo);
+  }
+  return getSourceText(record,field);
+}
+
+/* Traducción automática con caché para textos dinámicos */
+async function translateString(text,targetLang,sourceLang="es"){
+  const clean=String(text||"").trim();
+  if(!clean||clean===UI.es.noInfo||clean===UI.en.noInfo||clean===UI.pt.noInfo||targetLang===sourceLang){
+    return text;
+  }
+  const cacheKey=`${sourceLang}|${targetLang}|${clean}`;
+  if(translationCache.has(cacheKey))return translationCache.get(cacheKey);
+
+  // MyMemory tiene límite por consulta; dividimos en trozos si el texto es largo
+  const maxChunk=450;
+  const chunks=[];
+  for(let i=0;i<clean.length;i+=maxChunk){
+    chunks.push(clean.slice(i,i+maxChunk));
+  }
+
+  const translatedChunks=[];
+  for(const chunk of chunks){
+    const url=`https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
+    const res=await fetch(url);
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    const out=data?.responseData?.translatedText;
+    translatedChunks.push(out||chunk);
+  }
+
+  const result=translatedChunks.join("");
+  translationCache.set(cacheKey,result);
+  return result;
+}
+
+async function prepareTranslations(){
+  const token=++translationToken;
+  const fields=["title","description","direction","directReport","country","requirements","responsibilities"];
+
+  if(!Array.isArray(vacancies)||vacancies.length===0){
+    translatedVacancies=null;
+    renderCards();
+    return;
+  }
+
+  // Si el idioma es español, usamos directamente el texto original sin llamar a traductor
+  if(language==="es"){
+    translatedVacancies=null;
+    renderCards();
+    return;
+  }
+
+  const loading=document.createElement("div");
+  loading.className="status";
+  loading.textContent=UI[language].translating;
+  list.replaceChildren(loading);
+  list.setAttribute("aria-busy","true");
+
+  try{
+    const items=await Promise.all(vacancies.map(async job=>{
+      // Si el campo ya viene como objeto con el idioma deseado, úsalo directo
+      const copy={};
+      for(const field of fields){
+        const raw=job?job[field]:null;
+        if(raw&&typeof raw==="object"&&!Array.isArray(raw)&&raw[language]){
+          copy[field]=String(raw[language]);
+        }else{
+          const baseText=getSourceText(job,field);
+          copy[field]=await translateString(baseText,language,"es");
+        }
+      }
+      return copy;
+    }));
+
+    if(token!==translationToken)return;
+    translatedVacancies=items;
+  }catch(err){
+    console.warn("No se pudo traducir todo el contenido, mostrando texto original:",err);
+    if(token!==translationToken)return;
+    translatedVacancies=null;
+  }
+  renderCards();
+}
+
 function formatDate(value){
   if(!value)return UI[language].noInfo;
   const date=new Date(value);
@@ -178,7 +280,7 @@ function showStatus(message,{error=false,retry=false}={}){
   }
   list.replaceChildren(status);list.setAttribute("aria-busy","false");
 }
-function render(){
+function renderCards(){
   const t=UI[language];
   document.documentElement.lang=language;
   document.getElementById("language-label").textContent=t.language;
@@ -186,19 +288,20 @@ function render(){
   list.replaceChildren();list.setAttribute("aria-busy","false");
   if(!Array.isArray(vacancies)||vacancies.length===0){showStatus(t.empty);return;}
 
-  vacancies.forEach(job=>{
+  vacancies.forEach((job,index)=>{
+    const tJob=translatedVacancies?translatedVacancies[index]:null;
     const flipCard=document.createElement("div");flipCard.className="flip-card";
     const inner=document.createElement("div");inner.className="flip-card-inner";
 
     /* --- FRENTE --- */
     const card=document.createElement("article");card.className="vacancy-card";
     const content=document.createElement("div");content.className="card-content";
-    const title=document.createElement("h2");title.className="card-title";title.textContent=localized(job,"title");
-    const description=document.createElement("p");description.className="description";description.textContent=localized(job,"description");
+    const title=document.createElement("h2");title.className="card-title";title.textContent=localized(job,"title",tJob);
+    const description=document.createElement("p");description.className="description";description.textContent=localized(job,"description",tJob);
     const metadata=document.createElement("div");metadata.className="metadata";
-    addMeta(metadata,t.direction,localized(job,"direction"));
-    addMeta(metadata,t.directReport,localized(job,"directReport"));
-    addMeta(metadata,t.country,localized(job,"country"));
+    addMeta(metadata,t.direction,localized(job,"direction",tJob));
+    addMeta(metadata,t.directReport,localized(job,"directReport",tJob));
+    addMeta(metadata,t.country,localized(job,"country",tJob));
     content.append(title,description,metadata);
 
     const dates=document.createElement("div");dates.className="dates";
@@ -216,11 +319,11 @@ function render(){
     /* --- REVERSO --- */
     const back=document.createElement("section");back.className="card-back";
     const detailsContent=document.createElement("div");detailsContent.className="details-content";
-    const backTitle=document.createElement("h2");backTitle.className="card-title";backTitle.textContent=localized(job,"title");
+    const backTitle=document.createElement("h2");backTitle.className="card-title";backTitle.textContent=localized(job,"title",tJob);
     const reqTitle=document.createElement("h3");reqTitle.textContent=t.requirements;
-    const reqText=document.createElement("p");reqText.textContent=localized(job,"requirements");
+    const reqText=document.createElement("p");reqText.textContent=localized(job,"requirements",tJob);
     const dutiesTitle=document.createElement("h3");dutiesTitle.textContent=t.responsibilities;
-    const dutiesText=document.createElement("p");dutiesText.textContent=localized(job,"responsibilities");
+    const dutiesText=document.createElement("p");dutiesText.textContent=localized(job,"responsibilities",tJob);
     detailsContent.append(backTitle,reqTitle,reqText,dutiesTitle,dutiesText);
 
     const backActions=document.createElement("div");backActions.className="card-actions";
@@ -266,7 +369,7 @@ async function loadVacancies(){
     else if(data&&Array.isArray(data.value))vacancies=data.value;
     else if(data&&Array.isArray(data.vacancies))vacancies=data.vacancies;
     else throw new Error("La respuesta de la API no tiene el formato esperado.");
-    render();
+    await prepareTranslations();
   }catch(error){
     console.error("Error al consultar la API de postulaciones:",error);
     vacancies=[];showStatus(t.error,{error:true,retry:true});
@@ -275,9 +378,10 @@ async function loadVacancies(){
 languageSelect.value=language;
 languageSelect.addEventListener("change",event=>{
   language=UI[event.target.value]?event.target.value:"es";
-  saveLanguage(language);render();
+  saveLanguage(language);
+  prepareTranslations();
 });
-render();
+renderCards();
 loadVacancies();
 </script>
 </body>
